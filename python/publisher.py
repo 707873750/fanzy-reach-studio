@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from adapters import URLS, validate
 import session_store
-from native_login import NativeChrome
+from native_login import NativeChrome, profile_launch_options
 from performance_stats import system_sample
 from pinterest_confirmation import PinterestConfirmation
 from tiktok_confirmation import TikTokConfirmation
@@ -86,7 +86,8 @@ class Publisher:
             context = await self.playwright.chromium.launch_persistent_context(
                 str(profile), channel=request.get('channel', 'chrome'), headless=not visible,
                 args=['--autoplay-policy=user-gesture-required'],
-                viewport={'width': 1440, 'height': 1000}, timeout=30000)
+                viewport={'width': 1440, 'height': 1000}, timeout=30000,
+                **profile_launch_options())
         except Exception as error:
             raise RuntimeError('浏览器启动失败。请确认所选浏览器已安装，且该平台的专用窗口已关闭。Chromium 需运行 python -m playwright install chromium。') from error
         try:

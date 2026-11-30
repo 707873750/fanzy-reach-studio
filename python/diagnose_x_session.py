@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import async_playwright
 import session_store
+from native_login import profile_launch_options
 
 
 async def inspect(context, mode):
@@ -48,7 +49,7 @@ async def main(profile):
         for headless in (False, True):
             context = await playwright.chromium.launch_persistent_context(
                 str(profile), channel='chrome', headless=headless,
-                viewport={'width': 1440, 'height': 1000})
+                viewport={'width': 1440, 'height': 1000}, **profile_launch_options())
             try:
                 if headless:
                     state = session_store.load(profile)

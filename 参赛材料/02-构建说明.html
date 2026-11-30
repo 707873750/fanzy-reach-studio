@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>个人构建说明｜Fanzy Reach Studio</title>
+  <style>
+    :root{--ink:#1b2539;--muted:#62718a;--line:#e1e7f0;--paper:#fff;--bg:#f3f6fa;--teal:#128c88;--navy:#14273b}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}a{color:#087b7a;text-underline-offset:3px}a:hover{color:#055553}.page{max-width:1120px;margin:34px auto 70px;padding:0 24px}.hero{position:relative;overflow:hidden;border-radius:28px;padding:55px 62px 50px;color:white;background:radial-gradient(circle at 88% 20%,#267f82 0,transparent 33%),linear-gradient(120deg,#102137 5%,#1b3551 64%,#216a71 100%);box-shadow:0 22px 50px #153c5a30}.hero:after{content:"";position:absolute;right:-15px;bottom:-135px;width:360px;height:360px;border:1px solid #ffffff30;transform:rotate(23deg);border-radius:38px;box-shadow:0 0 0 64px #ffffff0a,0 0 0 125px #ffffff07;pointer-events:none}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#96e3d8}.hero h1{position:relative;z-index:1;margin:14px 0 12px;font-size:clamp(34px,5vw,55px);line-height:1.18;letter-spacing:-.04em}.hero .lead{position:relative;z-index:1;max-width:800px;margin:0;color:#e2eef5;font-size:19px}.hero-meta{position:relative;z-index:1;display:flex;gap:10px;flex-wrap:wrap;margin-top:27px}.hero-meta span{padding:5px 11px;border-radius:50px;background:#ffffff16;color:#e8f9f6;font-size:12px}.sheet{margin-top:22px;padding:45px 55px 48px;border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:0 8px 26px #2130530a}.section{margin-top:44px}.section:first-child{margin-top:0}.kicker{margin:0 0 4px;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.15em}.section h2{margin:0 0 17px;font-size:27px;line-height:1.35;letter-spacing:-.02em}.section>p{margin:10px 0;color:#42516a}.ownership,.stack,.case-grid,.verify-grid{display:grid;gap:15px}.ownership{grid-template-columns:repeat(3,1fr)}.stack{grid-template-columns:repeat(2,1fr)}.case-grid{grid-template-columns:repeat(3,1fr)}.verify-grid{grid-template-columns:1fr 1fr}.tile{padding:21px 23px;border:1px solid var(--line);border-radius:16px;background:#fbfcfe}.tile h3{margin:0 0 7px;font-size:17px;line-height:1.5}.tile p{margin:0;color:#59677c;font-size:14px}.tile .tag{display:block;margin-bottom:8px;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.12em}.callout{padding:20px 23px;border-radius:13px;background:#edf8f6;border-left:4px solid #2eaca0;color:#315c5c}.callout strong{color:#124d4a}.architecture{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.layer{position:relative;padding:19px 16px;border-radius:14px;background:#edf3f7;text-align:center}.layer:not(:last-child):after{content:"→";position:absolute;right:-14px;top:50%;z-index:1;transform:translateY(-50%);font-size:20px;color:#2a8d8e;font-weight:900}.layer strong{display:block;font-size:15px}.layer small{display:block;margin-top:5px;color:#60718b;font-size:12px;line-height:1.5}.timeline{position:relative;margin:18px 0 0;padding:0 0 0 26px;list-style:none;border-left:2px solid #b5ddd8}.timeline li{position:relative;margin:0 0 19px;padding:0 0 0 14px}.timeline li:before{content:"";position:absolute;left:-33px;top:7px;width:12px;height:12px;border:3px solid white;border-radius:50%;background:#22a39a;box-shadow:0 0 0 2px #8bc8c1}.timeline time{display:block;color:#138780;font-weight:800;font-size:13px}.timeline strong{display:block;margin:1px 0;color:#24314b}.timeline p{margin:0;color:#62718a;font-size:14px}.case{border-top:4px solid #4caeaa}.case .tag{color:#087f7e}.bullet{margin:9px 0 0;padding-left:21px;color:#59677c;font-size:14px}.bullet li{margin:6px 0}.evidence{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.evidence a{display:inline-block;padding:9px 13px;border:1px solid #cae1e0;border-radius:9px;background:#f3faf9;text-decoration:none;font-size:13px;font-weight:700}.evidence a:hover{background:#e8f6f3}.footer{margin-top:22px;text-align:center;color:#7e889b;font-size:12px}@media(max-width:760px){.page{margin:0 auto 36px;padding:0}.hero{border-radius:0;padding:38px 25px}.hero .lead{font-size:16px}.sheet{margin:12px;padding:30px 21px}.ownership,.stack,.case-grid,.verify-grid{grid-template-columns:1fr}.architecture{grid-template-columns:1fr}.layer:not(:last-child):after{content:"↓";top:auto;right:50%;bottom:-20px;transform:translateX(50%)}}@media print{body{background:#fff;font-size:13px}.page{max-width:none;margin:0;padding:0}.hero{padding:29px 35px;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hero h1{font-size:37px}.sheet{margin:0;padding:24px 35px;border:0;box-shadow:none}.section{margin-top:25px}.tile,.callout,.layer,.timeline li{break-inside:avoid}.footer{margin-top:5px}}
+    .subhead{margin:24px 0 12px;font-size:17px}.details{margin:12px 0 0;padding-left:21px;color:#59677c;font-size:14px}.details li{margin:6px 0}.method{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.method .tile{background:#f4f9f8}@media(max-width:760px){.method{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">Submission 02 / Build process</div>
+      <h1>个人构建说明</h1>
+      <p class="lead">从创作者的重复发布问题出发，独立完成产品设计、桌面与服务端开发、六平台发布流程、验证与 Demo 交付，并使用 Codex 辅助构建。</p>
+      <div class="hero-meta"><span>项目：Fanzy Reach Studio</span><span>构建者：梁斌</span><span>开发辅助：Codex</span><span>Demo：2026.11</span></div>
+    </header>
+
+    <main class="sheet">
+      <section class="section" aria-labelledby="scope">
+        <p class="kicker">01 · 个人职责</p><h2 id="scope">一个人完成从需求到可安装 Demo 的闭环</h2>
+        <div class="ownership">
+          <div class="tile"><span class="tag">PRODUCT</span><h3>产品与交互</h3><p>确定目标用户、核心流程与功能取舍；设计素材库、工作台、草稿、发布队列、日历、账号和发布记录的操作路径。</p></div>
+          <div class="tile"><span class="tag">ENGINEERING</span><h3>端到端实现</h3><p>实现桌面界面、本地数据与媒体处理、AI 服务接入、浏览器发布、后端账号和积分逻辑，以及安装包构建。</p></div>
+          <div class="tile"><span class="tag">DELIVERY</span><h3>测试与交付</h3><p>完成跨平台发布测试、自动化回归、故障定位和迭代修复，整理运行说明并提供可下载 Demo。</p></div>
+        </div>
+        <h3 class="subhead">具体负责的交付内容</h3>
+        <ul class="details"><li><strong>产品规划：</strong>从跨平台运营的重复操作出发，确定以“素材 → 草稿 → 文案 → 发布 → 核对”为主线，优先做可运行的完整流程，再补充内容日历、多账号和图片编辑。</li><li><strong>应用实现：</strong>编写桌面端交互、数据读写和媒体处理，连接独立浏览器发布进程与服务端 AI 接口，处理平台差异、任务状态和异常恢复。</li><li><strong>质量与交付：</strong>建立后端、浏览器与界面的回归测试，针对真实发布中的失败和不确定结果查日志、修复、复测，并配置安装包与构建说明。</li></ul>
+        <p class="callout"><strong>责任边界：</strong>产品目标、设计取舍、代码审查、运行验证和最终交付由本人负责。Codex 参与方案梳理、实现与排错，但 AI 输出须经运行和测试确认后才纳入产品。</p>
+      </section>
+
+      <section class="section" aria-labelledby="architecture-title">
+        <p class="kicker">02 · 技术实现</p><h2 id="architecture-title">将创作工作流拆成四个可维护部分</h2>
+        <div class="architecture" aria-label="产品构建架构">
+          <div class="layer"><strong>桌面界面</strong><small>Electron · React · TypeScript</small></div>
+          <div class="layer"><strong>本地工作流</strong><small>素材 · 草稿 · 媒体处理 · 日志</small></div>
+          <div class="layer"><strong>发布执行</strong><small>Python · Playwright · Chrome</small></div>
+          <div class="layer"><strong>AI 服务</strong><small>FastAPI · DeepSeek · 火山引擎</small></div>
+        </div>
+        <div class="stack">
+          <div class="tile"><span class="tag">DESKTOP &amp; MEDIA</span><h3>桌面端与素材处理</h3><p>Electron 主进程负责文件、本地状态与安全接口；React 实现工作台。Sharp 处理图片，FFmpeg／FFprobe 读取视频封面与媒体信息。</p></div>
+          <div class="tile"><span class="tag">PUBLISHING</span><h3>浏览器发布执行</h3><p>Python + Playwright 使用各平台、各账号独立的 Chrome 登录环境。发布前保存检查点，提交后区分成功、已排程与待确认，并记录日志和失败截图。</p></div>
+          <div class="tile"><span class="tag">BACKEND &amp; AI</span><h3>服务端账号与 AI</h3><p>FastAPI 处理注册登录、签到、积分、生图任务与文案接口；本地运行使用 SQLite，云端方案使用 Cloudflare Workers + D1。服务端保存 AI 供应商凭据。</p></div>
+          <div class="tile"><span class="tag">PACKAGING</span><h3>构建与安装</h3><p>使用 electron-vite 和 electron-builder 构建桌面程序，将 Python 发布组件随安装包封装；开发机账号、素材和密钥不随包分发。</p></div>
+        </div>
+        <p>数据路径采用本地优先设计：素材原件、缩略图、草稿、配置与发布日志保存在桌面应用的数据目录。需要生成文案时，桌面端只将选中的压缩图片或视频封面发给后端；服务端持有 DeepSeek 与火山引擎凭据。发布时才由专用浏览器把内容提交到目标平台。</p>
+        <p>发布执行使用独立的 Chrome 配置，避免依赖日常浏览器的登录状态。每次最终点击前持久化检查点；网络中断、页面跳转或确认超时后，任务进入待确认状态，由用户到平台核对。这个状态设计贯穿桌面端、发布进程与日志记录。</p>
+      </section>
+
+      <section class="section" aria-labelledby="process">
+        <p class="kicker">03 · 构建过程</p><h2 id="process">从可用原型迭代到完整 Demo</h2>
+        <ol class="timeline">
+          <li><time datetime="2026-11-18">11 月 18 日</time><strong>建立桌面应用基础</strong><p>搭建 Electron、React、TypeScript 项目，做出本地素材导入、预览和平台草稿的初始版本，先验证创作者能否在一个工作台中准备内容。</p></li>
+          <li><time datetime="2026-11-19">11 月 19 日</time><strong>让草稿真正走向发布</strong><p>加入 Python + Playwright 浏览器发布、独立 Chrome 登录环境和运行日志；围绕页面操作、媒体上传及发布确认修复 Pinterest、TikTok 等流程。</p></li>
+          <li><time datetime="2026-11-20">11 月 20 日</time><strong>补齐多平台与媒体能力</strong><p>扩展 Bluesky、Facebook、视频发布和批量 AI 文案；加入文生图、发布中止、界面国际化和本地定时列表，并生成桌面安装包。</p></li>
+          <li><time datetime="2026-11-23">11 月 23 日</time><strong>完善内容创作与账号体系</strong><p>增加后端注册、登录、签到与积分；让 DeepSeek 文案接口经服务端调用。随后加入风格模板、内容日历、素材复用、同平台多账号、图片编辑和发布预览。</p></li>
+          <li><time datetime="2026-11-30">11 月 30 日</time><strong>继续打磨 X 发布流程</strong><p>仓库在 Release 0.21 所指向的提交之后，另有一次 X 发送适配更新。这项后续提交不属于 0.21 标签对应的代码；本次 Demo 的功能展示以实际下载包为准。</p></li>
+        </ol>
+        <p>以上节点按仓库提交记录整理，代表可追溯的主要迭代，不等同于全部构思或工作时间。</p>
+      </section>
+
+      <section class="section" aria-labelledby="ai-tools">
+        <p class="kicker">04 · AI 工具使用</p><h2 id="ai-tools">开发辅助与产品内 AI，分别承担什么</h2>
+        <div class="stack">
+          <div class="tile"><span class="tag">BUILD ASSISTANT</span><h3>Codex：辅助产品构建</h3><p>用于拆解功能需求、讨论 Electron 与 Python 的职责边界、辅助编写界面和服务端代码、构造回归场景，以及根据运行日志分析失败原因。本人决定实现方案和验收标准，检查变更后再纳入项目。</p></div>
+          <div class="tile"><span class="tag">PRODUCT FEATURES</span><h3>DeepSeek 与火山引擎：产品功能</h3><p>DeepSeek 经后端提供图片理解、平台文案、正文候选、翻译与缩短；火山引擎提供文生图。它们是交付给用户的功能，服务凭据留在后端，与开发阶段使用的 Codex 分开管理。</p></div>
+        </div>
+        <h3 class="subhead">AI 辅助后的人工验收方式</h3>
+        <div class="method"><div class="tile"><span class="tag">01 / 明确任务</span><h3>给出具体约束</h3><p>围绕可观察的用户操作、平台差异或错误日志描述问题，并明确哪些状态不能误报成功、哪些用户数据必须保留。</p></div><div class="tile"><span class="tag">02 / 检查产出</span><h3>审查代码与体验</h3><p>检查生成或修改的代码是否符合现有数据结构和交互路径，确认不会覆盖草稿、重复扣分或在结果不明时重复提交。</p></div><div class="tile"><span class="tag">03 / 运行验证</span><h3>用测试和实际流程收口</h3><p>先运行相应的单元、浏览器或桌面回归，再用实际界面和授权账号检查关键路径；新问题进入日志与后续迭代。</p></div></div>
+        <p>开发辅助工具按本项目现有记录列出 Codex；不将未留有记录的其他工具写成已使用工具。</p>
+      </section>
+
+      <section class="section" aria-labelledby="iterations">
+        <p class="kicker">05 · 代表性迭代</p><h2 id="iterations">针对真实操作中的不确定性做修复</h2>
+        <div class="case-grid">
+          <div class="tile case"><span class="tag">CASE 01</span><h3>发布结果不明确</h3><p>页面关闭或编辑器清空不足以证明成功。加入提交前检查点、明确的成功证据识别和“待确认”状态，避免结果不明时直接重发。</p></div>
+          <div class="tile case"><span class="tag">CASE 02</span><h3>发布时界面受限</h3><p>将批次状态与其他操作分离，仅锁定相关草稿；发布进行中仍可整理素材、查看日志及编辑无关草稿。</p></div>
+          <div class="tile case"><span class="tag">CASE 03</span><h3>日志刷新卡顿</h3><p>引入日志分页与合并更新。同机离线压力测试中，优化前渲染 1000 条日志出现 103ms 长任务；优化后渲染 100 条，同场景未观察到超过 50ms 长任务。</p></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="verify">
+        <p class="kicker">06 · 验证与交付</p><h2 id="verify">通过代码、运行和安装包共同验证</h2>
+        <div class="verify-grid">
+          <div class="tile"><h3>已完成的验证</h3><ul class="bullet"><li>项目既有材料记载 Instagram、X、Pinterest、TikTok、Bluesky、Facebook 曾进行实际发布测试；本提交包暂未附可公开核验的帖子链接或发布截图。自动化回归用于检查基本链路。</li><li>后端测试覆盖登录、签到、积分事务、任务幂等及失败处理；浏览器回归使用隔离页面验证登录快照、提交检查点、排程与截图。</li><li>界面回归覆盖内容日历、多语言、多账号、图片编辑与预览。类型检查和桌面构建作为工程检查。</li></ul></div>
+          <div class="tile"><h3>交付范围与限制</h3><ul class="bullet"><li>Demo 安装包通过 Release 页面提供；使用者需自行安装 Chrome 并登录目标平台。安装版内置 Python 发布组件。</li><li>平台页面、账号权限与网络可能变化；本地自动化回归不能替代全部真实账号、媒体类型和排程场景的验收。</li><li>仓库说明仍将干净系统安装、macOS 实机与签名／公证列为待完成验证；完整市场用户和付费数据不在此说明中宣称。</li></ul></div>
+        </div>
+        <p>仓库提供 <code>npm run typecheck</code>、<code>npm run build</code>、<code>npm run test:backend</code> 以及 Python、Node 和桌面端的针对性回归命令。提交记录与变更日志可用于核对主要迭代；本页列出的性能数字仅对应当时的同机离线日志压力测试。</p>
+        <p class="callout"><strong>版本口径：</strong>本地 <code>0.21</code> 标签指向 2026 年 11 月 23 日的提交，项目内的安装包版本号仍为 <code>0.2.0</code>。11 月 30 日的 X 更新应作为标签之后的迭代介绍，不能直接写成 Release 0.21 已交付功能。</p>
+        <div class="evidence"><a href="https://github.com/707873750/fanzy-reach-studio/releases/tag/0.21" target="_blank" rel="noopener noreferrer">产品 Demo 下载 ↗</a><a href="https://github.com/707873750/fanzy-reach-studio/commits" target="_blank" rel="noopener noreferrer">代码提交记录 ↗</a></div>
+      </section>
+    </main>
+    <footer class="footer">Fanzy Reach Studio · 个人构建说明 · 梁斌 · 2026 年 11 月 30 日</footer>
+  </div>
+</body>
+</html>

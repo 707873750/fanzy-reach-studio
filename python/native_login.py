@@ -23,6 +23,14 @@ def chrome_executable():
     raise RuntimeError('未找到 Google Chrome，请先安装 Chrome 后再登录')
 
 
+def profile_launch_options():
+    # Native Chrome encrypts profile cookies with the user's macOS Keychain.
+    # Playwright's mock Keychain cannot decrypt those same cookies.
+    if sys.platform == 'darwin':
+        return {'ignore_default_args': ['--use-mock-keychain', '--password-store=basic']}
+    return {}
+
+
 def close_windows(pid):
     user32 = ctypes.WinDLL('user32', use_last_error=True)
     callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)

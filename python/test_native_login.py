@@ -6,7 +6,7 @@ import tempfile
 import threading
 import unittest
 from playwright.async_api import async_playwright
-from native_login import NativeChrome
+from native_login import NativeChrome, profile_launch_options
 
 
 class NativeLoginTests(unittest.IsolatedAsyncioTestCase):
@@ -20,10 +20,11 @@ class NativeLoginTests(unittest.IsolatedAsyncioTestCase):
                 self.send_header('Content-Type', 'text/html')
                 self.send_header('Set-Cookie', 'native_session=fixture; Max-Age=3600; Path=/; HttpOnly')
                 self.end_headers()
-                if self.path == '/ready':
-                    ready.set()
-                else:
-                    self.wfile.write(b"<script>localStorage.setItem('native-login','saved');fetch('/ready')</script>Local login fixture")
+                if self.path == '/confirmed':
+                    if 'native_session=fixture' in self.headers.get('Cookie', ''):
+                        ready.set()
+                elif self.path == '/':
+                    self.wfile.write(b"<script>localStorage.setItem('native-login','saved');fetch('/ready').then(() => fetch('/confirmed'))</script>Local login fixture")
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -37,7 +38,8 @@ class NativeLoginTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(any('remote-debugging' in arg or 'enable-automation' in arg for arg in args))
                 await window.close()
                 async with async_playwright() as p:
-                    context = await p.chromium.launch_persistent_context(folder, channel='chrome', headless=True)
+                    context = await p.chromium.launch_persistent_context(
+                        folder, channel='chrome', headless=True, **profile_launch_options())
                     try:
                         self.assertTrue(any(c['name']=='native_session' for c in await context.cookies(url)))
                         page = context.pages[0]
