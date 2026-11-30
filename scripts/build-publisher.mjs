@@ -21,6 +21,7 @@ run(['-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--console',
   '--name', 'fanzy-publisher', '--distpath', `build/publisher/${target}`,
   '--workpath', `build/pyinstaller/${target}`, '--specpath', 'build',
   '--paths', path.resolve('python'), '--add-data', `${path.resolve('python/page_adapter.js')}${path.delimiter}.`,
+  '--add-data', `${path.resolve('extension/x-composer.js')}${path.delimiter}extension`,
   '--collect-all', 'playwright', '--hidden-import', 'cryptography.hazmat.primitives.ciphers.aead',
   'python/publisher.py']);
 mkdirSync(`build/publisher/${target}`, { recursive: true });

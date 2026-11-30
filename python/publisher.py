@@ -21,6 +21,7 @@ from facebook_confirmation import FacebookConfirmation
 from submission_links import SubmissionLinks
 
 ADAPTER_PATH = Path(__file__).with_name('page_adapter.js')
+X_COMPOSER_PATH = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent)) / 'extension' / 'x-composer.js'
 CHANNELS = ('msedge', 'chrome', 'chromium')
 LOGIN_URLS = {
     'facebook': 'https://www.facebook.com/',
@@ -329,6 +330,8 @@ class Publisher:
                 if urlsplit(page.url).netloc != expected or any(part in urlsplit(page.url).path for part in ('/login', '/accounts/login', '/challenge', '/checkpoint', '/i/flow')):
                     raise ValueError('登录已失效或平台要求验证，请打开该平台登录窗口处理后重试')
                 # Capture a fresh adapter for each new job; never replace it mid-job.
+                if job['platform'] == 'x':
+                    await page.evaluate(X_COMPOSER_PATH.read_text(encoding='utf-8'))
                 await page.evaluate(ADAPTER_PATH.read_text(encoding='utf-8'))
                 async def phase(name, extra=None):
                     return await page.evaluate('([phase,job,extra])=>globalThis.fanzyPublisher(phase,job,extra)', [name, job, extra])
@@ -561,7 +564,8 @@ async def self_test():
             page = await browser.new_page()
             await page.set_content('<title>Fanzy packaging check</title>')
             assert await page.title() == 'Fanzy packaging check'
-            await page.evaluate('(source) => { new Function(source); }', ADAPTER_PATH.read_text(encoding='utf-8'))
+            for script in (X_COMPOSER_PATH, ADAPTER_PATH):
+                await page.evaluate('(source) => { new Function(source); }', script.read_text(encoding='utf-8'))
         finally:
             await browser.close()
     emit({'type': 'self-test', 'ok': True, 'frozen': bool(getattr(sys, 'frozen', False))})

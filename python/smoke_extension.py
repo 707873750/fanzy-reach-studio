@@ -25,6 +25,59 @@ FIXTURE = '''<!doctype html><meta charset="utf-8"><body>
 <button data-testid="tweetButton" onclick="window.clicks=(window.clicks||0)+1;document.querySelector('#toast').textContent='Your post was sent'">Post</button>
 </div><div data-testid="toast" id="toast"></div><script>setTimeout(()=>document.querySelector("#composer").hidden=false,500)</script></body>'''
 
+MODERN_X = """<!doctype html><html lang="en"><meta charset="utf-8"><body>
+<main><textarea aria-multiline="true" aria-label="What's happening?" placeholder="What's happening?">Existing home draft</textarea>
+<button onclick="window.backgroundClick=true">Post</button></main>
+<div id="composer" role="dialog" hidden>
+<textarea aria-multiline="true" aria-label="What's happening?" placeholder="What's happening?"></textarea>
+<div inert><input type="file" accept="image/*"></div>
+<input id="upload" type="file" accept=".jpg,.png,video/mp4" aria-hidden="true" multiple>
+<button id="addMedia" aria-label="Add media"></button>
+<button aria-label="Schedule post" onclick="picker.hidden=false;renderMonth()">Calendar</button>
+<button id="post" disabled>Post</button></div>
+<div id="picker" role="dialog" hidden><button aria-label="Previous month" onclick="turn(-1)"></button>
+<button id="month"></button><button aria-label="Next month" onclick="turn(1)"></button>
+<div role="grid" id="days"></div><input type="time" value="10:00" onblur="window.chosenTime=this.value">
+<button onclick="picker.hidden=true;post.textContent='Schedule'">Schedule</button></div>
+<div data-sonner-toast id="notice"></div><script>
+const start=new Date(); start.setDate(1);
+const format=(d,opts)=>new Intl.DateTimeFormat('en',opts).format(d);
+function turn(n){ start.setMonth(start.getMonth()+n); renderMonth(); }
+function renderMonth(){
+  month.textContent=format(start,{month:'long',year:'numeric'}); days.replaceChildren();
+  for(let d=new Date(start);d.getMonth()===start.getMonth();d.setDate(d.getDate()+1)){
+    const cell=document.createElement('div'), button=document.createElement('button');
+    cell.setAttribute('role','gridcell');cell.setAttribute('aria-selected','false');
+    button.textContent=d.getDate();button.ariaLabel=format(d,{dateStyle:'full'});
+    button.onclick=()=>{cell.setAttribute('aria-selected','true');window.chosenDay=button.ariaLabel};
+    cell.append(button);days.append(cell);
+  }
+}
+function receiveFiles(){
+  window.receivedChanges=(window.receivedChanges||0)+1;
+  window.uploadedCount=upload.files.length;
+  for(const file of upload.files){
+    const img=document.createElement('img');img.alt='Preview of '+file.name;
+    img.src=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"/>'],{type:'image/svg+xml'}));
+    composer.append(img);
+  }
+  post.disabled=false;
+}
+post.onclick=()=>{window.clicks=(window.clicks||0)+1;notice.innerHTML='<span>'+
+  (post.textContent==='Schedule'?'Your post will be sent on the selected date':'Your post was sent.')+'</span><button>View</button>'};
+setTimeout(()=>{
+  composer.hidden=false;
+  // X exposes these controls before connecting the application event handlers.
+  const earlyChange=()=>{window.earlyUpload=true};
+  upload.addEventListener('change',earlyChange);
+  setTimeout(()=>{
+    upload.removeEventListener('change',earlyChange);
+    upload.onchange=receiveFiles;
+    addMedia.onclick=()=>upload.click();
+  },1500);
+},300);
+</script></body></html>"""
+
 INSTAGRAM = """<!doctype html><meta charset="utf-8"><body>
 <button onclick="window.backgroundClick=true">下一步</button><button onclick="window.backgroundClick=true">分享</button>
 <a href="#" onclick="document.querySelector('#ig-dialog').hidden=false"><svg aria-label="新貼文"></svg></a>
@@ -62,7 +115,7 @@ def main():
         with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
             extension = str(ROOT/'extension')
             context = p.chromium.launch_persistent_context(str(Path(folder)/'profile'), channel='msedge', headless=True, args=[f'--disable-extensions-except={extension}',f'--load-extension={extension}'])
-            fixture_modes = {'x': FIXTURE}
+            fixture_modes = {'x': MODERN_X}
             context.route('https://x.com/**', lambda route: route.fulfill(content_type='text/html', body=fixture_modes['x']))
             context.route('https://www.instagram.com/**', lambda route: route.fulfill(content_type='text/html', body=INSTAGRAM))
             context.route('https://www.pinterest.com/**', lambda route: route.fulfill(content_type='text/html', body=PINTEREST))
@@ -90,8 +143,9 @@ def main():
                 assert not platform.evaluate('Boolean(window.backgroundClick)')
                 if platform_name == 'x':
                     assert 'existing_session=fixture-session' in platform.evaluate('document.cookie')
-                    assert 'Existing session test 中文' in platform.locator('#composer [contenteditable=true]').inner_text()
-                    assert platform.locator('main [contenteditable=true]').inner_text() == 'Existing home draft'
+                    assert 'Existing session test 中文' in platform.locator('#composer textarea').input_value()
+                    assert platform.locator('main textarea').input_value() == 'Existing home draft'
+                    assert platform.evaluate('!window.earlyUpload && window.receivedChanges === 1')
                     assert not platform.evaluate('Boolean(window.backgroundUpload || window.backgroundClick)')
                 if platform_name == 'pinterest':
                     assert platform.evaluate('window.board') == 'Art'

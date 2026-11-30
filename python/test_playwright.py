@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from playwright.async_api import async_playwright
 from publisher import Publisher
 import session_store
-from smoke_extension import FIXTURE, INSTAGRAM, PINTEREST
+from smoke_extension import FIXTURE, MODERN_X, INSTAGRAM, PINTEREST
 
 
 class PlaywrightPublishingTests(unittest.IsolatedAsyncioTestCase):
@@ -138,6 +138,25 @@ class PlaywrightPublishingTests(unittest.IsolatedAsyncioTestCase):
         result = await self.runner.publish(self.job, self.checkpoint)
         self.assertEqual(result['state'], 'succeeded', result)
         self.assertTrue(any(e['step']=='images.preview_ready' for e in self.events))
+
+    async def test_x_calendar_and_textarea_composer(self):
+        self.fixture['x'] = MODERN_X
+        target = (datetime.now(timezone.utc) + timedelta(days=35)).replace(minute=7, second=0, microsecond=0)
+        async def checkpoint():
+            page = self.context.pages[0]
+            self.assertEqual(await page.locator('#composer textarea').input_value(), self.job['caption'])
+            self.assertEqual(await page.locator('main textarea').input_value(), 'Existing home draft')
+            self.assertEqual(await page.evaluate('window.uploadedCount'), 1)
+            self.assertTrue(await page.evaluate('!window.earlyUpload && window.receivedChanges === 1'))
+            self.assertTrue(await page.evaluate('''iso=>{
+              const d=new Date(iso);
+              return window.chosenDay===new Intl.DateTimeFormat('en',{dateStyle:'full'}).format(d)
+                && window.chosenTime===d.toTimeString().slice(0,5) && !window.backgroundClick
+            }''', target.isoformat()))
+            return await self.checkpoint()
+        result = await self.runner.publish({**self.job, 'xScheduledAt':target.isoformat()}, checkpoint)
+        self.assertEqual(result['state'], 'succeeded', result)
+        self.assertEqual(sum(e['step']=='submit.click' for e in self.events), 1)
 
     async def test_pinterest_chinese_fields_and_board(self):
         self.fixture['pinterest'] = PINTEREST.replace(

@@ -57,7 +57,8 @@ async function execute(config, job) {
       await sleep(250);
     }
     await trace(config,job,'tab.loaded','平台页面加载完成，注入发布脚本');
-    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['content.js']});
+    const scripts = job.platform === 'x' ? ['x-composer.js','content.js'] : ['content.js'];
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:scripts});
     await inject(tab.id,'begin',job);
     for (let index=0;index<job.fileCount;index++) {
       await trace(config,job,'asset.request',`请求图片 ${index+1}/${job.fileCount}`);

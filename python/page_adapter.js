@@ -44,34 +44,10 @@
     create.setAttribute('data-fanzy-create','instagram');
     return 'ready';
   }
-  function xEditors(root) {
-    // Some X layouts put the same test id on a wrapper and its editable child.
-    return [...new Set(all('[data-testid="tweetTextarea_0"]',root).map(node=>node.matches('[contenteditable="true"],textarea') ? node : node.querySelector('[contenteditable="true"],textarea')).filter(visible))];
-  }
-  function selectXComposer() {
-    const dialogs=all('[role="dialog"],[aria-modal="true"]').filter(node=>visible(node)&&xEditors(node).length);
-    const innermost=dialogs.filter(node=>!dialogs.some(other=>other!==node&&node.contains(other)));
-    // The home composer can render before the /compose/post modal mounts.
-    // Never fall back to the background editor while waiting for that modal.
-    if(!innermost.length && /^\/compose\/(post|tweet)\/?$/.test(location.pathname)) return null;
-    const root=unique(innermost,'X 发帖弹窗') || document;
-    const editor=unique(xEditors(root),'X 发帖窗口内的文案框');
-    if(!editor) return null;
-    return {root,editor};
-  }
+  const xComposer=globalThis.fanzyXComposer?.({all,visible,unique,name,wait,fill});
   function xAll(selector) {
     if(!current.composer || (current.composer!==document&&!current.composer.isConnected)) throw Error('X 发帖窗口已关闭或重新加载，请检查后重试');
     return all(selector,current.composer);
-  }
-  function xPhotoPreviews() {
-    // X layouts do not always nest tweetPhoto under an attachments wrapper.
-    // Scope to the selected composer; never count timeline photos or avatars.
-    const nodes=xAll('[data-testid="tweetPhoto"],[data-testid="attachments"] img').filter(visible);
-    return nodes.filter(node=>!nodes.some(parent=>parent!==node&&parent.contains(node)))
-      .filter(node=>{
-        const images=node.matches('img')?[node]:all('img',node);
-        return images.every(img=>img.complete&&img.naturalWidth>0);
-      });
   }
   async function wait(find, label, timeout=20000) {
     const started=Date.now();
@@ -145,7 +121,7 @@
     };
     const pattern=patterns[platform];
     if(!pattern||current.scheduleAt) return null;
-    const links=all('[data-testid="toast"] a[href],[role="status"] a[href],[role="alert"] a[href],[role="dialog"] a[href]').filter(node=>visible(node)&&!node.closest('[contenteditable="true"],article')&&!current.previousLinks?.has(node.href)&&pattern.test(node.href));
+    const links=all('[data-testid="toast"] a[href],[data-sonner-toast] a[href],[role="status"] a[href],[role="alert"] a[href],[role="dialog"] a[href]').filter(node=>visible(node)&&!node.closest('[contenteditable="true"],article')&&!current.previousLinks?.has(node.href)&&pattern.test(node.href));
     const urls=[...new Set(links.map(node=>node.href))];
     return urls.length===1?urls[0]:null;
   }
@@ -182,13 +158,13 @@
         return false;
       });
     }
-    if(platform==='x' && current.scheduleAt) return all('[data-testid="toast"]').some(node=>visible(node)&&/Your post (will be sent|was scheduled)|你的(帖子|推文)将于|你的(貼文|推文)將於|已排程|已安排定时/i.test(node.textContent));
-    const patterns={x:/^(Your post was sent\.?|你的帖子已发送[。！]?|你的推文已发送[。！]?)$/i,instagram:/^(Your (?:post|reel) has been shared[.!]?|你的帖子已分享[。！]?|你的貼文已分享[。！]?|已分享你的貼文[。！]?)$/i,pinterest:/^(?:(?:Your\s+)?Pin\s+(?:has been\s+)?(?:successfully\s+)?published|(?:你[的]?\s*)?Pin\s*(?:图|圖)?\s*(?:已成功发布|已發佈|已發布|已发布|发布成功|發佈成功|發布成功))[.!。！]?$/i};
-    const selector=platform==='x'?'[data-testid="toast"] *,[data-testid="toast"]':'h1,h2,h3,[role="status"],[role="alert"],span,p';
+    if(platform==='x') return xComposer.success(Boolean(current.scheduleAt),root);
+    const patterns={instagram:/^(Your (?:post|reel) has been shared[.!]?|你的帖子已分享[。！]?|你的貼文已分享[。！]?|已分享你的貼文[。！]?)$/i,pinterest:/^(?:(?:Your\s+)?Pin\s+(?:has been\s+)?(?:successfully\s+)?published|(?:你[的]?\s*)?Pin\s*(?:图|圖)?\s*(?:已成功发布|已發佈|已發布|已发布|发布成功|發佈成功|發布成功))[.!。！]?$/i};
+    const selector='h1,h2,h3,[role="status"],[role="alert"],span,p';
     return [...(root.matches?.(selector)?[root]:[]),...all(selector,root)].some(node=>visible(node)&&patterns[platform].test(node.textContent.trim()));
   }
   async function upload(selector, root=document) {
-    const input=await wait(()=>unique(all(selector,root).filter(node=>!node.disabled&&!node.closest('[aria-hidden="true"],[inert]')),'图片上传控件'),'图片上传控件');
+    const input=await wait(()=>typeof selector==='function' ? selector() : unique(all(selector,root).filter(node=>!node.disabled&&!node.closest('[aria-hidden="true"],[inert]')),'图片上传控件'),'图片上传控件');
     if(current.video) {
       all('[data-fanzy-native-upload]').forEach(node=>node.removeAttribute('data-fanzy-native-upload'));
       input.setAttribute('data-fanzy-native-upload','true');
@@ -211,9 +187,8 @@
     if(platform==='bluesky') return unique(all('[data-testid="composerPublishBtn"]',current.composer).filter(visible),'Bluesky 发布按钮');
     if(platform==='tiktok') return findButton(/^(Post|Publish|发布|發佈)$/i);
     if(platform==='x') {
-      const node=unique(xAll('[data-testid="tweetButton"],[data-testid="tweetButtonInline"]').filter(visible),'X 发帖窗口内的发布按钮');
-      if(current.scheduleAt && node && !/^(Schedule|排程|安排|定时|預約|預定)$/i.test(name(node).trim())) return null;
-      return node;
+      if(!current.composer?.isConnected) throw Error('X 发帖窗口已关闭或重新加载');
+      return xComposer.finalButton(current.composer,Boolean(current.scheduleAt));
     }
     return findButton(platform==='instagram'?/^(Share|分享)$/i:/^(Publish|发布)$/i);
   }
@@ -270,9 +245,19 @@
     const opener=await wait(()=>unique(xAll('button,[role="button"]').filter(node=>visible(node)&&/^(Schedule post|Schedule Tweet|Schedule|预定帖子|定时发布|排程貼文|安排貼文|安排推文)$/i.test(name(node).trim())),'X 排程入口'),'X 排程入口');
     opener.click();
     const root=await wait(()=>{
-      const nodes=all('[role="dialog"]').filter(node=>visible(node)&&all('select',node).some(visible));
+      const nodes=all('dialog,[role="dialog"]').filter(node=>visible(node)&&all('select,input[type="time"]',node).some(visible));
       return unique(nodes.filter(node=>!nodes.some(other=>other!==node&&node.contains(other))),'X 时间弹窗');
     },'X 时间弹窗');
+    if(all('input[type="time"]',root).some(visible)) {
+      await xComposer.setCalendar(root,date);
+    } else {
+      await setLegacyXSchedule(root,date);
+    }
+    current.scheduleAt=iso;
+    await wait(()=>finalButton('x'),'X 最终排程按钮');
+    await trace('schedule.ready','X 排程时间已填写，等待提交许可：'+date.toISOString());
+  }
+  async function setLegacyXSchedule(root,date) {
     const select=pattern=>unique(all('select',root).filter(node=>visible(node)&&pattern.test(name(node).trim())),'X 时间字段 '+pattern);
     const set=async (pattern,match)=>{
       const node=await wait(()=>select(pattern),'X 时间字段 '+pattern);
@@ -299,9 +284,6 @@
     if(checks.some(([pattern,match])=>!match(select(pattern)?.selectedOptions[0]?.textContent.trim() || ''))) throw Error('X 排程时间在填写期间发生变化，已停止提交');
     const confirm=await wait(()=>unique(all('button,[role="button"]',root).filter(node=>visible(node)&&!node.disabled&&node.getAttribute('aria-disabled')!=='true'&&/^(Confirm|确认|確認)$/i.test(name(node).trim())),'X 确认时间按钮'),'X 确认时间按钮');
     confirm.click();
-    current.scheduleAt=iso;
-    await wait(()=>finalButton('x'),'X 最终排程按钮');
-    await trace('schedule.ready','X 排程时间已填写，等待提交许可：'+date.toISOString());
   }
   async function scheduleNative(iso) {
     const date=new Date(iso);
@@ -410,15 +392,17 @@
         else await wait(()=>all('[data-testid="selectedPhotosView"] [data-testid="removePhotoButton"]',current.composer).filter(visible).length===job.fileCount,'Bluesky 图片数量确认');
         if(job.altText) await globalThis.fanzyBlueskyInput('alt');
       } else if(job.platform==='x') {
-        const composer=await wait(selectXComposer,'X 发帖窗口');
+        const composer=await xComposer.readyComposer(current.video);
         current.composer=composer.root;
         await trace('composer.selected','已锁定当前 X 发帖窗口');
         await fill(composer.editor,caption(job));
-        await upload('input[data-testid="fileInput"]',current.composer);
+        await upload(()=>xComposer.uploadInput(current.composer,current.video));
         if(current.video) await videoReady(current.composer);
-        else await wait(()=>xPhotoPreviews().length===job.fileCount,'发帖窗口内的图片预览');
+        else await wait(()=>xComposer.photoPreviews(current.composer,current.files).length===job.fileCount,'发帖窗口内的图片预览');
         await trace(current.video?'video.preview_ready':'images.preview_ready',current.video?'已确认发帖窗口内的视频预览':'已确认发帖窗口内 '+job.fileCount+' 张图片预览');
-        if(job.altText) {
+        if(job.altText && composer.editor.matches('textarea[aria-multiline="true"]')) {
+          await xComposer.fillDescriptions(current.composer,job.fileCount,job.altText);
+        } else if(job.altText) {
           for(let index=0;index<job.fileCount;index++) {
             const descriptions=xAll('button,[role="button"]').filter(node=>visible(node)&&/^(Add description|Add alt text|添加描述|添加替代文本)$/i.test(name(node).trim()));
             if(!descriptions.length) throw Error('缺少图片替代文本控件');

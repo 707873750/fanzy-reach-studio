@@ -22,7 +22,7 @@ async def inspect(context, mode):
             response = await page.goto(url, wait_until='domcontentloaded', timeout=45000)
             status['http'] = response.status if response else None
             try:
-                ready = ('[data-testid="tweetTextarea_0"]' if label == 'composer'
+                ready = ('[data-testid="tweetTextarea_0"],[role="dialog"] textarea[aria-multiline="true"][placeholder]' if label == 'composer'
                          else '[data-testid="SideNav_AccountSwitcher_Button"]')
                 await page.wait_for_selector(
                     ready + ',input[autocomplete="username"],input[name="password"]',
@@ -31,7 +31,7 @@ async def inspect(context, mode):
                 pass
             status.update(await page.evaluate('''() => ({
                 account_menu: !!document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]'),
-                composer: !!document.querySelector('[data-testid="tweetTextarea_0"]'),
+                composer: !!document.querySelector('[data-testid="tweetTextarea_0"],[role="dialog"] textarea[aria-multiline="true"][placeholder]'),
                 login_field: !!document.querySelector('input[autocomplete="username"],input[name="password"]'),
                 restricted: [...document.querySelectorAll('h1,h2,h3,[role="heading"]')].some(n => /Your account is suspended|你的账号已被冻结|你的账号已被暂停/i.test(n.textContent))
             })'''))
