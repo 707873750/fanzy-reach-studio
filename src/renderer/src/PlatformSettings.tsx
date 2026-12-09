@@ -1,4 +1,4 @@
-import { t, useLanguage } from "./i18n";
+import { t, useLanguage, translateMessage } from "./i18n";
 import { useEffect, useState } from "react";
 import type { Platform, PlatformDefaults, PlatformDefaultsMap } from "../../shared/types";
 import { defaultPlatformSettings } from "../../shared/platform-defaults";
@@ -40,7 +40,7 @@ function PlatformCard({platform,initial}: {platform:Platform;initial:PlatformDef
       </>}
       <div className="field"><label htmlFor={id("tags")}>{t("默认话题标签（可选）")}</label><input id={id("tags")} value={tags} onChange={e=>{setTags(e.target.value);setNotice(t("有未保存的修改"));}} placeholder={t("#话题一 #话题二")}/><small>{t("空格分隔，最多 30 个。不影响统一正文；AI 生成会重新生成标签和标题。")}</small></div>
       <div className="settings-actions"><button className="button primary" onClick={()=>void save()}>{saving?t("正在保存…"):t("保存 {0} 配置", [labels[platform]])}</button><button className="button secondary" onClick={()=>{setValue(defaultPlatformSettings()[platform]);setTags("");setNotice(t("已恢复初始值，点击保存后生效。"));}}>{t("恢复初始值")}</button></div>
-      {notice && <p role="status" className="muted">{notice}</p>}
+      {notice && <p role="status" className="muted">{translateMessage(notice)}</p>}
     </fieldset>
   </section>;
 }
@@ -51,7 +51,7 @@ export default function PlatformSettings() {
   const load=()=>{setError("");void window.reach.getPlatformDefaults().then(setValues).catch(e=>setError(e.message||t("读取配置失败")));};
   useEffect(load,[]);
   return <>
-    <section className="panel settings-panel"><h2>{t("各平台独立配置")}</h2><p className="muted">{t("分别保存在本机，创建新草稿时自动带入。修改默认配置不会覆盖已有草稿；每条草稿仍可单独调整。")}</p>{!values&&!error&&<p>{t("正在读取配置…")}</p>}{error&&<><p role="alert">{error}</p><button className="button secondary" onClick={load}>{t("重新读取配置")}</button></>}</section>
+    <section className="panel settings-panel"><h2>{t("各平台独立配置")}</h2><p className="muted">{t("分别保存在本机，创建新草稿时自动带入。修改默认配置不会覆盖已有草稿；每条草稿仍可单独调整。")}</p>{!values&&!error&&<p>{t("正在读取配置…")}</p>}{error&&<><p role="alert">{translateMessage(error)}</p><button className="button secondary" onClick={load}>{t("重新读取配置")}</button></>}</section>
     {values&&(["instagram","x","pinterest","tiktok","bluesky","facebook"] as Platform[]).map(platform=><PlatformCard key={platform} platform={platform} initial={values[platform]}/>)}
   </>;
 }

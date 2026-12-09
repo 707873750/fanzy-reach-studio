@@ -1,9 +1,12 @@
+import { navigateTabs } from "./tab-navigation";
+import FirstPublishGuide, { type GuideStep } from "./FirstPublishGuide";
+import PublishChecks, { PublishResults, selectionIssues } from "./PublishChecks";
 import ImageEditor from "./ImageEditor";
 import PublishPreview from "./PublishPreview";
 import Accounts, { accountLabel } from "./Accounts";
 import type { PlatformAccount } from "../../shared/types";
 import { defaultAccountId } from "../../shared/accounts";
-import { t, useLanguage } from "./i18n";
+import { t, useLanguage, translateMessage } from "./i18n";
 import LanguageSelect from "./LanguageSelect";
 import { formatDate } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -44,6 +47,17 @@ function App() {
   const STATUS_LABEL: Record<string, string> = {draft:t("草稿"),ready:t("待发布"),scheduled:t("已设提醒"),local_scheduled:t("本地待发布"),prepared:t("素材已准备"),published:t("已发布"),reminder_due:t("提醒已到期"),platform_scheduled:t("平台已排程"),running:t("正在发布"),needs_attention:t("需要处理"),uncertain:t("已提交，结果待确认"),succeeded:t("发布成功")};
   const [logDraftId, setLogDraftId] = useState("");
   const [page, setPage] = useState<Page>("library");
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [guideOpenRequest, setGuideOpenRequest] = useState(0);
+  const [guideAnchor, setGuideAnchor] = useState<{selector:string}>();
+  useEffect(() => {
+    if (!guideAnchor) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.querySelector<HTMLElement>(guideAnchor.selector);
+      if (element) { element.scrollIntoView({behavior:"smooth", block:"start"}); element.tabIndex = -1; element.focus({preventScroll:true}); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, guideAnchor]);
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [targetAccounts, setTargetAccounts] = useState<string[]>(["instagram","x","pinterest","tiktok","bluesky","facebook"].map(p=>`default-${p}`));
   const [draftAccount, setDraftAccount] = useState("");
@@ -56,6 +70,12 @@ function App() {
   const [pendingImageDeleteIds, setPendingImageDeleteIds] = useState<string[] | null>(null);
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
   const [platforms, setPlatforms] = useState<Platform[]>(["instagram", "x", "pinterest", "tiktok", "bluesky", "facebook"]);
+  const [copyPlatform, setCopyPlatform] = useState<Platform>("instagram");
+  const activeCopyPlatform = platforms.includes(copyPlatform) ? copyPlatform : platforms[0];
+  const [resultIds, setResultIds] = useState<string[]>([]);
+  const [historyFocusId, setHistoryFocusId] = useState<string>();
+  const [checkTime, setCheckTime] = useState(Date.now());
+  useEffect(() => { if (page !== "queue") return; setCheckTime(Date.now()); const timer = setInterval(() => setCheckTime(Date.now()), 10000); return () => clearInterval(timer); }, [page]);
   const [copyOptions, setCopyOptions] = useState<CopyOptions>({sharedCaption:"", platforms:{facebook:{mode:"shared",caption:""},bluesky:{mode:"shared",caption:""},instagram:{mode:"shared",caption:""},x:{mode:"shared",caption:""},pinterest:{mode:"shared",caption:""},tiktok:{mode:"shared",caption:""}}});
   const [hashtags, setHashtags] = useState("");
   const [settings, setSettings] = useState<SettingsView>({ backendLoggedIn: false });
@@ -85,7 +105,9 @@ function App() {
   const canPublish = (draft: Draft) => canEditCopy(draft) && draft.status !== "local_scheduled";
   const publishSelected = async () => {
     if (publishingRef.current || busy || !canSubmitSelection) return;
+    if (effectiveSelection.some(d => selectionIssues(d, images, accounts, Date.now()).length)) { setCheckTime(Date.now()); return; }
     const ids = selectedDrafts.map(draft => draft.id);
+    setResultIds([]);
     publishingRef.current = true;
     setNotice("");
     try {
@@ -102,6 +124,7 @@ function App() {
       catch (error) { setNotice(error instanceof Error ? error.message : t("刷新发布结果失败")); }
       publishingRef.current = false;
       setPublishingIds([]);
+      setResultIds(ids);
     }
   };
 
@@ -115,7 +138,39 @@ function App() {
   const detailBusy = busy || Boolean(selectedDraft && draftLocked(selectedDraft));
   const browserBusy = busy || publishing;
   const selectedDrafts = queueDrafts.filter(draft => checkedDrafts.includes(draft.id));
-  const canSubmitSelection = selectedDrafts.length > 0 && selectedDrafts.length <= 100 && selectedDrafts.every(draft => canPublish(draft) && !draftLocked(draft));
+  const effectiveSelection = selectedDrafts.map(d => {
+    if (selectedDraft?.id === d.id) return {...d, imageIds:draftImageIds, accountId:draftAccount, caption, title, altText, hashtags:hashtags.split(/\s+/).filter(Boolean), boardName, tiktokPrivacy, publishAt:xScheduleAt && Number.isFinite(Date.parse(xScheduleAt)) ? new Date(xScheduleAt).toISOString() : xScheduleAt || null, xScheduledAt:null};
+    if (selectedDraft && checkedDrafts.includes(selectedDraft.id) && selectedDraft.copyGroupId && selectedDraft.copyGroupId===d.copyGroupId && selectedDraft.captionMode==="shared" && d.captionMode==="shared") return {...d,caption};
+    return d;
+  });
+  const selectionBlocked = effectiveSelection.some(d => selectionIssues(d, images, accounts, checkTime).length);
+  const openTask = (draft: Draft) => {
+    if (isPublishRecord(draft)) { setHistoryFocusId(draft.id); setPage("history"); }
+    else if (isLocalScheduledDraft(draft)) setPage("schedules");
+    else { setSelectedDraftId(draft.id); setPage("queue"); }
+  };
+  const navigateGuide = (step: GuideStep) => {
+    if (busy || publishing) return;
+    if (step === "account") { setPage("settings"); setGuideAnchor({selector:".account-panel"}); return; }
+    if (step === "media") { setPage("library"); setGuideAnchor({selector:".page-heading"}); return; }
+    const editable = selectedDraft && canPublish(selectedDraft) ? selectedDraft : queueDrafts.find(canPublish);
+    if (step === "copy" || step === "submit") {
+      if (editable) {
+        setSelectedDraftId(editable.id); setPage("queue");
+        if (step === "submit") setCheckedDrafts([editable.id]);
+        setGuideAnchor({selector:step === "copy" ? "#draft-caption" : ".draft-detail"});
+      } else if (step === "submit" && (localSchedules.length || publishRecords.length || queueDrafts.length)) {
+        openTask(queueDrafts[0] || localSchedules[0] || publishRecords[0]);
+        setGuideAnchor({selector:".page-heading"});
+      } else { setPage("library"); setGuideAnchor({selector:images.length ? ".create-panel" : ".page-heading"}); }
+      return;
+    }
+    const result = publishRecords.find(d => d.status === "published" || d.browserPublish?.state === "succeeded") ||
+      queueDrafts.find(d => ["uncertain", "needs_attention"].includes(d.browserPublish?.state || "")) || localSchedules[0] || publishRecords[0];
+    if (result) openTask(result); else setPage("queue");
+    setGuideAnchor({selector:result && !isPublishRecord(result) && !isLocalScheduledDraft(result) ? ".draft-detail" : ".page-heading"});
+  };
+  const canSubmitSelection = selectedDrafts.length > 0 && selectedDrafts.length <= 100 && !selectionBlocked && selectedDrafts.every(draft => canPublish(draft) && !draftLocked(draft));
   const canDeleteSelection = selectedDrafts.length > 0 && selectedDrafts.every(draft => canDeleteDraft(draft) && !draftLocked(draft));
   const folders = useMemo(() => {
     const counts = new Map<string, number>();
@@ -131,7 +186,7 @@ function App() {
     (!folderFilter || (folderFilter === "ungrouped" ? !image.sourceFolders?.length : image.sourceFolders?.includes(folderFilter)))
   ), [images, search, folderFilter, mediaFilter]);
   const selectedVideoIssues = useMemo(() => images.filter(image => selectedImages.includes(image.id) && isVideo(image)).flatMap(image =>
-    platforms.flatMap(platform => videoIssues(image, platform).map(issue => `${PLATFORM_META[platform].label} · ${image.fileName}：${t(issue)}`))
+    platforms.flatMap(platform => videoIssues(image, platform).map(issue => `${PLATFORM_META[platform].label} · ${image.fileName}：${translateMessage(issue)}`))
   ), [images, selectedImages, platforms, language]);
 
   useEffect(() => {
@@ -153,6 +208,7 @@ function App() {
     setDrafts(nextDrafts);
     setSettings(nextSettings);
     setBrowserSettings(nextBrowserSettings);
+    setWorkspaceReady(true);
   }
 
   useEffect(() => {
@@ -225,7 +281,7 @@ function App() {
       await task();
       await refresh();
     } catch (error) {
-      setNotice(error instanceof Error ? t(error.message.replace(/^Error invoking remote method [^:]+: (?:Error: )?/, "")) : t("操作失败，请查看运行日志"));
+      setNotice(error instanceof Error ? translateMessage(error.message) : t("操作失败，请查看运行日志"));
     } finally {
       await window.reach.getSettings().then(setSettings).catch(() => {});
       setBusy(false);
@@ -424,14 +480,16 @@ function App() {
         <header className="topbar">
           <div className="breadcrumbs">{t("工作空间")}<span>/</span> {page === "studio" ? t("内容工作台") : page === "library" ? t("素材库") : page === "queue" ? t("发布队列") : page === "schedules" ? t("本地定时任务") : page === "history" ? t("发布记录") : page === "logs" ? t("运行日志") : t("设置")}</div>
           <div className="top-actions">
+            <button className="text-button guide-reopen" disabled={!workspaceReady} onClick={()=>{setGuideOpenRequest(value=>value+1);setGuideAnchor({selector:".first-publish-guide"});}}><CircleHelp size={15}/>{t("首次发布")}</button>
             <LanguageSelect />
             <span className="online-dot"/> {t("本地工作空间")}<div className="avatar">FR</div>
           </div>
         </header>
 
         <div className="content">
-          {notice && <div className="notice"><CircleHelp size={16}/><span>{notice}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
-          {busy && <div className="busy-bar"><Loader2 className="spin" size={15}/>{busyText}</div>}
+          <FirstPublishGuide ready={workspaceReady} accounts={accounts} images={images} drafts={drafts} viewingHistory={page==="history"} openRequest={guideOpenRequest} disabled={busy||publishing} onNavigate={navigateGuide}/>
+          {notice && <div className="notice"><CircleHelp size={16}/><span>{translateMessage(notice)}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
+          {busy && <div className="busy-bar"><Loader2 className="spin" size={15}/>{translateMessage(busyText)}</div>}
           {publishing && <div className="busy-bar" role="status"><Loader2 className="spin" size={15}/><span>{t("{0} 已提交的内容需到平台核对。", [cancellingPublish ? t("正在停止发布并关闭发布窗口…") : t("正在后台发布 {0} 条草稿，当前批次及关联文案暂时锁定。", [publishingIds.length])])}</span><button className="button danger small" disabled={cancellingPublish} onClick={async () => {
             setCancellingPublish(true);
             try {
@@ -442,9 +500,9 @@ function App() {
             finally { setCancellingPublish(false); }
           }}>{cancellingPublish ? t("正在停止…") : t("停止本次发布")}</button></div>}
 
-          {page === "studio" && <ContentStudio accounts={accounts} images={images} drafts={drafts} refresh={async()=>{setImages(await window.reach.listImages());setDrafts(await window.reach.listDrafts());}}/>}
+          {page === "studio" && <ContentStudio onOpenDraft={id=>{const draft=drafts.find(d=>d.id===id);if(draft)openTask(draft);}} accounts={accounts} images={images} drafts={drafts} refresh={async()=>{setImages(await window.reach.listImages());setDrafts(await window.reach.listDrafts());}}/>}
           {page === "logs" && <RunLogs draftId={logDraftId}/> }
-          {page === "schedules" && <LocalSchedules accounts={accounts} tasks={localSchedules} images={images} platforms={PLATFORM_META} busy={busy} isLocked={draftLocked}
+          {page === "schedules" && <LocalSchedules accounts={accounts} tasks={localSchedules} missedSchedulePolicy={browserSettings.missedSchedulePolicy} images={images} platforms={PLATFORM_META} busy={busy} isLocked={draftLocked}
             onDelete={ids => runBusy(t("正在删除本地定时任务…"), async () => {
               const count = await window.reach.deleteLocalScheduledDrafts(ids);
               setDrafts(old => old.filter(draft => !ids.includes(draft.id)));
@@ -459,7 +517,7 @@ function App() {
             })}
             onLogs={id => { setLogDraftId(id); setPage("logs"); }}/>
           }
-          {page === "history" && <PublishHistory accounts={accounts} records={publishRecords} images={images} platforms={PLATFORM_META} busy={busy} isLocked={draftLocked} onDelete={deletePublishRecords} onLogs={id => { setLogDraftId(id); setPage("logs"); }}/>}
+          {page === "history" && <PublishHistory initialSelectedId={historyFocusId} accounts={accounts} records={publishRecords} images={images} platforms={PLATFORM_META} busy={busy} isLocked={draftLocked} onDelete={deletePublishRecords} onLogs={id => { setLogDraftId(id); setPage("logs"); }}/>}
           {page === "library" && (
             <>
               <section className="page-heading">
@@ -542,7 +600,8 @@ function App() {
                 <div className="copy-options">
                   <div className="field"><label htmlFor="shared-caption">{t("统一文案")}</label><CaptionEditor id="shared-caption" rows={4} maxLength={5000} disabled={busy} value={copyOptions.sharedCaption} html={copyOptions.sharedCaptionHtml} onChange={(value,html)=>setCopyOptions(old=>({...old,sharedCaption:value,sharedCaptionHtml:html}))} placeholder={t("填写共用文案；下方可为任意平台单独编写")}/></div>
                   <p className="muted">{t("共用文案会关联本次创建的草稿。平台独立文案会在切换时保留；图片按各平台批量大小拆分，视频每条单独创建草稿。")}</p>
-                  {platforms.map(platform=><div className="field" key={platform}>
+                  <div className="studio-tabs platform-copy-tabs" role="tablist" onKeyDown={navigateTabs} aria-label={t("平台文案设置")}>{platforms.map(platform=><button key={platform} role="tab" tabIndex={activeCopyPlatform===platform?0:-1} id={`copy-tab-${platform}`} aria-controls={`copy-panel-${platform}`} aria-selected={activeCopyPlatform===platform} onClick={()=>setCopyPlatform(platform)}>{PLATFORM_META[platform].label}<small>{t(copyOptions.platforms[platform]?.mode==="independent"?"使用独立文案":"使用统一文案")}</small></button>)}</div>
+                  {platforms.map(platform=><div className="field" role="tabpanel" id={`copy-panel-${platform}`} aria-labelledby={`copy-tab-${platform}`} hidden={activeCopyPlatform!==platform} key={platform}>
                     <label htmlFor={`copy-mode-${platform}`}>{t("{0} 文案方式", [PLATFORM_META[platform].label])}</label>
                     <select id={`copy-mode-${platform}`} disabled={busy} value={copyOptions.platforms[platform]?.mode || "shared"} onChange={e=>setCopyOptions(old=>({...old,platforms:{...old.platforms,[platform]:{caption:old.platforms[platform]?.caption || "",captionHtml:old.platforms[platform]?.captionHtml,mode:e.target.value as "shared" | "independent"}}}))}>
                       <option value="shared">{t("使用统一文案")}</option><option value="independent">{t("使用独立文案")}</option>
@@ -550,6 +609,7 @@ function App() {
                     {copyOptions.platforms[platform]?.mode === "independent" && <><CaptionEditor aria-label={t("{0} 独立文案", [PLATFORM_META[platform].label])} rows={3} maxLength={5000} disabled={busy} value={copyOptions.platforms[platform]?.caption || ""} html={copyOptions.platforms[platform]?.captionHtml} onChange={(value,html)=>setCopyOptions(old=>({...old,platforms:{...old.platforms,[platform]:{mode:"independent",caption:value,captionHtml:html}}}))}/><button className="text-button" disabled={busy} onClick={()=>setCopyOptions(old=>({...old,platforms:{...old.platforms,[platform]:{mode:"independent",caption:old.sharedCaption,captionHtml:old.sharedCaptionHtml}}}))}>{t("复制统一文案到此平台")}</button></>}
                   </div>)}
                 </div>
+                <p className="muted">{t("下一步：创建草稿后，前往发布队列检查并提交。")}</p>
                 <div className="create-footer">
                   <span>{t("已选择 {0} 项素材 · {1} 个平台", [selectedImages.length, platforms.length])}</span>
                   <div className="account-targets"><strong>{t("发布账号")}</strong>{accounts.filter(a=>platforms.includes(a.platform)).map(a=><label key={a.id}><input type="checkbox" disabled={busy} checked={targetAccounts.includes(a.id)} onChange={e=>setTargetAccounts(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/>{PLATFORM_META[a.platform].label} · {accountLabel(a)}</label>)}</div>
@@ -568,6 +628,7 @@ function App() {
               <section className="panel">
                 <h2>{t("多平台自动发布")}</h2>
                 <p className="muted">{t("提交选中草稿：定时任务原生优先，不可用时加入本地队列；未设置时间的立即发布。登录检查或页面变化会暂停该平台；结果不确定时请先核对再重试。")}</p>
+                <PublishChecks drafts={effectiveSelection} images={images} accounts={accounts} now={checkTime} onEdit={setSelectedDraftId}/>
                 <div className="heading-actions">
                   <button className="button secondary" disabled={busy} onClick={() => setCheckedDrafts(queueDrafts.filter(d => canPublish(d) && !draftLocked(d)).slice(0, 100).map((d) => d.id))}>{t("选择可发布草稿（最多 100 条）")}</button>
                   <button className="button secondary" disabled={busy} onClick={() => setCheckedDrafts([])}>{t("清空选择")}</button>
@@ -578,6 +639,7 @@ function App() {
                 <p className="muted">{t("批量 AI 会分别按平台生成并替换所选草稿的标题、正文、话题和图片说明，自动切换为独立文案。生成期间显示进度，单条失败不影响后续草稿。")}</p>
                 <p className="muted">{t("统一 AI 使用所选草稿的去重图片（最多 35 张）生成一份共享正文，保留各平台标题和话题，以及原独立正文备份。")}</p>
               </section>
+              <PublishResults drafts={resultIds.flatMap(id=>drafts.find(d=>d.id===id)?[drafts.find(d=>d.id===id)!]:[])} onOpen={openTask} onDismiss={()=>setResultIds([])}/>
               <div className="queue-layout">
                 <section className="panel draft-list">
                   <div className="panel-heading"><div><h2>{t("草稿")}</h2><p>{t("{0} 条平台任务 · 已选 {1} 条", [queueDrafts.length, selectedDrafts.length])}</p></div></div>
@@ -611,7 +673,12 @@ function App() {
                       </div>
                       <PublishPreview key={selectedDraft.id} draft={{...selectedDraft,title,caption,hashtags:hashtags.split(/\s+/).filter(Boolean),altText}} images={images} accountName={accountLabel(accounts.find(a=>a.id===draftAccount))} order={draftImageIds} onOrder={setDraftImageIds} disabled={detailBusy||!canEditCopy(selectedDraft)||selectedDraft.status==="local_scheduled"}/>
                       <div className="field"><label htmlFor="draft-account">{t("发布账号")}</label><select id="draft-account" value={draftAccount} disabled={detailBusy || !canEditCopy(selectedDraft) || selectedDraft.status === "local_scheduled"} onChange={e=>setDraftAccount(e.target.value)}>{accounts.filter(a=>a.platform===selectedDraft.platform).map(a=><option key={a.id} value={a.id}>{accountLabel(a)}</option>)}</select><p className="muted">{t("更换账号后请保存修改。本地定时任务需先取消定时。")}</p></div>
-                      {selectedDraft.browserPublish && <div className="published-box"><strong>{STATUS_LABEL[selectedDraft.browserPublish.state]}</strong><button className="text-button" onClick={() => { setLogDraftId(selectedDraft.id); setPage("logs"); }}>{t("查看该任务日志")}</button><p className="muted">{t(selectedDraft.browserPublish.message)}</p>
+                      {selectedDraft.browserPublish && <div className="published-box"><strong>{STATUS_LABEL[selectedDraft.browserPublish.state]}</strong><button className="text-button" onClick={() => { setLogDraftId(selectedDraft.id); setPage("logs"); }}>{t("查看该任务日志")}</button><p className="muted">{translateMessage(selectedDraft.browserPublish.message)}</p>
+                        {["uncertain","needs_attention"].includes(selectedDraft.browserPublish.state) && <div className="detail-actions">
+                          <button className="button secondary small" disabled={browserBusy} onClick={()=>void runBusy(t("正在打开登录窗口…"),()=>window.reach.openPlatformBrowser(selectedDraft.platform,true,selectedDraft.accountId))}>{t("打开平台核对")}</button>
+                          <button className="button secondary small" disabled={browserBusy} onClick={()=>void runBusy(t("正在打开登录窗口…"),()=>window.reach.openPlatformBrowser(selectedDraft.platform,false,selectedDraft.accountId))}>{t("重新登录")}</button>
+                          <button className="text-button" disabled={browserBusy} onClick={()=>void runBusy(t("正在保存登录配置…"),()=>window.reach.closePlatformBrowser(selectedDraft.platform,selectedDraft.accountId))}>{t("完成登录 / 关闭窗口")}</button>
+                        </div>}
                         {selectedDraft.browserPublish.state === "uncertain" && <div className="detail-actions">
                           <button className="button success" disabled={detailBusy} onClick={() => void runBusy(t("正在保存核对结果…"), () => window.reach.resolvePublish(selectedDraft.id, true))}>{selectedDraft.scheduleMode === "native" ? t("已在平台确认排程存在") : t("已确认发布成功")}</button>
                           <button className="button secondary" disabled={detailBusy} onClick={() => void runBusy(t("正在保存核对结果…"), () => window.reach.resolvePublish(selectedDraft.id, false))}>{selectedDraft.scheduleMode === "native" ? t("已确认平台中无此排程，允许重试") : t("已确认未发布，允许重试")}</button>
@@ -622,7 +689,7 @@ function App() {
                       {<div className="field">
                         <label htmlFor="x-schedule">{t("定时发布时间（{0}）", [Intl.DateTimeFormat().resolvedOptions().timeZone])}</label>
                         <input id="x-schedule" type="datetime-local" disabled={detailBusy || !canEditCopy(selectedDraft)} value={xScheduleAt} onChange={e=>setXScheduleAt(e.target.value)}/>
-                        <p className="muted">{t("留空立即发布。选择至少 5 分钟后的时间，保存后提交任务。原生排程确认后可关闭程序；本地任务需保持电脑唤醒、程序运行、联网和登录有效。退出或休眠期间错过的任务恢复后补发，失败不会自动重试。修改本地任务时间会取消原任务，需要重新提交。已提交的原生排程请前往平台修改。")}</p>
+                        <p className="muted">{t("留空立即发布；定时需至少提前 5 分钟。保存后仍需提交。平台排程确认后可关闭应用；本地任务需保持电脑唤醒、联网和登录有效。迟到超过 15 分钟默认暂停，可在设置中更改。已提交的平台排程请前往平台修改。")}</p>
                       </div>}
                       <div
                         className={`native-drag-zone ${selectedDraft.preparedFolder ? "is-ready" : ""}`}
@@ -696,6 +763,7 @@ function App() {
                 <p className="muted">{t("每个账号使用独立登录环境。默认账号沿用原有登录状态和草稿。")}</p>
                 <div className="field"><label>{t("登录与发布浏览器")}</label><p>{t("Google Chrome（需已安装）")}</p></div>
                 <label><input type="checkbox" disabled={browserBusy} checked={browserSettings.showBrowser} onChange={e=>void runBusy(t("正在保存浏览器设置…"),async()=>{setBrowserSettings(await window.reach.saveBrowserSettings({...browserSettings,showBrowser:e.target.checked}));})}/> {t("显示浏览器（发布时打开可见窗口）")}</label>
+                <div className="field"><label htmlFor="missed-schedule-policy">{t("错过本地定时任务时")}</label><select id="missed-schedule-policy" disabled={browserBusy} value={browserSettings.missedSchedulePolicy || "ask"} onChange={e=>void runBusy(t("正在保存浏览器设置…"),async()=>{setBrowserSettings(await window.reach.saveBrowserSettings({...browserSettings,missedSchedulePolicy:e.target.value as "ask"|"catch_up"}));})}><option value="ask">{t("迟到超过 15 分钟暂停，等待处理（推荐）")}</option><option value="catch_up">{t("恢复后自动补发")}</option></select><p className="muted">{t("已暂停的任务不会因更改设置自动恢复。请到本地定时任务中处理。")}</p></div>
                 <p className="muted">{t("登录始终使用可见的普通 Chrome；上方开关仅控制发布窗口。各平台配置独立，不影响日常 Chrome。旧 Edge / Chromium 配置保留，但需在 Chrome 中重新登录。保存登录不代表平台允许发布。")}</p>
                 <p className="muted">{t("失败截图保存在日志目录的 screenshots 子目录，最多保留 50 张；可能包含账号和草稿内容。可在运行日志中查看路径并打开日志文件夹。")}</p>
               </section>

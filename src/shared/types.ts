@@ -16,7 +16,7 @@ export interface CopyOptions {
   platforms: Partial<Record<Platform, { mode: "shared" | "independent"; caption: string; captionHtml?: string }>>;
 }
 export type DraftPatch = Partial<Pick<Draft, "imageIds" | "accountId" | "title" | "caption" | "captionHtml" | "altText" | "hashtags" | "boardName" | "xScheduledAt" | "publishAt" | "captionMode" | "tiktokPrivacy">>;
-export interface BrowserSettings { showBrowser: boolean; channel: "msedge" | "chrome" | "chromium"; }
+export interface BrowserSettings { showBrowser: boolean; channel: "msedge" | "chrome" | "chromium"; missedSchedulePolicy?: "ask" | "catch_up"; }
 export interface RunLog {
   id: string;
   time: string;
@@ -79,7 +79,7 @@ export interface Draft {
   xScheduledAt?: string | null;
   publishAt?: string | null;
   scheduleMode?: "native" | "local" | null;
-  browserPublish?: { state: "running" | "needs_attention" | "uncertain" | "succeeded" | "scheduled"; message: string; submittedAt?: string };
+  browserPublish?: { state: "running" | "needs_attention" | "uncertain" | "succeeded" | "scheduled"; message: string; submittedAt?: string; notAttempted?: boolean };
 }
 
 export interface SettingsView {

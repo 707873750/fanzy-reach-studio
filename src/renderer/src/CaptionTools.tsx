@@ -1,4 +1,4 @@
-import { t, useLanguage } from "./i18n";
+import { translateMessage, t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import type { CaptionPreviewInput } from "../../shared/backend";
 
@@ -42,7 +42,7 @@ export default function CaptionTools({draftId, revision, value, disabled, shared
     </div>
     <p className="muted">{t("基于当前编辑内容预览，仅替换正文；采用后请保存修改。")}{shared ? t("保存将按现有统一文案规则同步关联草稿。") : t("标题、标签和图片说明保持不变。")}</p>
     {busy&&<p role="status">{t('正在生成预览…')}<button type="button" className="text-button" onClick={cancel}>{t('取消等待')}</button></p>}
-    {error&&<p role="alert">{t(error.replace(/^Error invoking remote method [^:]+: (?:Error: )?/, ""))}</p>}
+    {error&&<p role="alert">{translateMessage(error)}</p>}
     {!!choices.length&&<div className="caption-candidates">{choices.map((text,index)=><article key={index}>
       <strong>{choices.length===3?t("候选 {0}",[index+1]):t("预览结果")} · {t("{0} 字符",[Array.from(text).length])}</strong>
       <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{text}</p>

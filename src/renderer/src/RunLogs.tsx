@@ -1,4 +1,4 @@
-import { t, useLanguage } from "./i18n";
+import { translateMessage, t, useLanguage } from "./i18n";
 import { formatDate } from "./i18n";
 import { memo, useEffect, useMemo, useState } from "react";
 import { Copy, FolderOpen, RefreshCw } from "lucide-react";
@@ -8,7 +8,7 @@ const LogRow = memo(function LogRow({entry}: {entry: RunLog}) {
   useLanguage();
   return <article className={`log-row log-${entry.level}`}>
     <div className="log-meta"><time dateTime={entry.time}>{formatDate(entry.time)}</time><strong>{{info:t("信息"),warn:t("警告"),error:t("错误")}[entry.level]}</strong><span>{{app:t("程序"),python:t("Python 后端"),extension:t("浏览器扩展"),page:t("平台页面")}[entry.source]}</span>{entry.platform && <span>{{instagram:"Instagram",x:"X",pinterest:"Pinterest",tiktok:"TikTok",bluesky:"Bluesky",facebook:"Facebook"}[entry.platform]}</span>}<code>{entry.step}</code></div>
-    <div className="log-message">{entry.message}</div>
+    <div className="log-message">{translateMessage(entry.message)}</div>
     <details><summary>{t("详情{0}", [entry.draftId ? t(" · 草稿 {0}", [entry.draftId.slice(0, 8)]) : ""])}</summary><pre>{[entry.draftId && t("草稿：{0}", [entry.draftId]), entry.jobId && t("执行：{0}", [entry.jobId]), t("会话：{0}", [entry.sessionId]), entry.detail].filter(Boolean).join("\n")}</pre></details>
   </article>;
 });
@@ -85,7 +85,7 @@ export default function RunLogs({ draftId = "" }: { draftId?: string }) {
       </div>
       <p className="muted log-path">{directory || t("正在读取日志目录…")}</p>
       <p className="muted">{t("单个日志文件约 5 MB，最多保留 10 个历史文件。失败截图位于 screenshots 子目录，最多 50 张，可能包含账号和草稿内容。")}</p>
-      {notice && <div className="notice" role="status">{notice}</div>}
+      {notice && <div className="notice" role="status">{translateMessage(notice)}</div>}
       {storageError && <div className="notice log-storage-error" role="alert">{t("日志文件保存失败，当前记录仅在内存中：{0}", [storageError])}</div>}
       <div className="log-filters">
         <div className="field"><label htmlFor="log-level">{t("级别")}</label><select id="log-level" value={level} onChange={e => setLevel(e.target.value)}><option value="all">{t("全部级别")}</option><option value="info">{t("信息")}</option><option value="warn">{t("警告")}</option><option value="error">{t("错误")}</option></select></div>

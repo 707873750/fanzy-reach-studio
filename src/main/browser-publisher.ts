@@ -8,6 +8,7 @@ import { findDraft, getAppPaths, getStore, persistStore, updateDraftRecord } fro
 import { prepareDraft } from "./draft-service";
 import type { BrowserSettings, Draft, Platform } from "../shared/types";
 import { postUrl } from "../shared/post-url";
+import { publishIssues, shouldHoldSchedule } from "../shared/publish-checks";
 
 import { log, errorDetail } from "./run-logger";
 import { setPerformancePublishing } from "./performance-monitor";
@@ -19,11 +20,13 @@ const locked = new Set<string>();
 let activeBatch: { cancelled: boolean; platforms: Set<Platform>; done: Promise<void>; finish: () => void; shutdown?: Promise<unknown> } | undefined;
 
 export function getBrowserSettings(): BrowserSettings {
-  return { showBrowser: getStore().settings.showBrowser === true, channel: "chrome" };
+  return { showBrowser: getStore().settings.showBrowser === true, channel: "chrome", missedSchedulePolicy: getStore().settings.missedSchedulePolicy === "catch_up" ? "catch_up" : "ask" };
 }
 export async function saveBrowserSettings(value: BrowserSettings) {
   if (busy) throw new Error("请等待当前浏览器操作完成");
   if (typeof value.showBrowser !== "boolean" || value.channel !== "chrome") throw new Error("登录和发布统一使用 Google Chrome");
+  if (value.missedSchedulePolicy !== undefined && !["ask", "catch_up"].includes(value.missedSchedulePolicy)) throw new Error("无效的定时任务处理方式");
+  if (value.missedSchedulePolicy !== undefined) getStore().settings.missedSchedulePolicy = value.missedSchedulePolicy;
   getStore().settings.showBrowser = value.showBrowser;
   getStore().settings.browserChannel = value.channel;
   await persistStore();
@@ -46,8 +49,8 @@ function notify(draft: Draft) {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send("publish:progress", draft);
 }
 
-async function record(id: string, state: NonNullable<Draft["browserPublish"]>["state"], message: string, submittedAt?: string) {
-  const draft = updateDraftRecord(id, { browserPublish: { state, message, submittedAt } });
+async function record(id: string, state: NonNullable<Draft["browserPublish"]>["state"], message: string, submittedAt?: string, notAttempted = false) {
+  const draft = updateDraftRecord(id, { browserPublish: { state, message, submittedAt, notAttempted } });
   await persistStore();
   void log({ source: "app", level: state === "uncertain" || state === "needs_attention" ? "warn" : "info", step: `task.${state}`, message, draftId: id, platform: draft.platform });
   notify(draft);
@@ -207,15 +210,22 @@ export async function publishDrafts(ids: string[], localDue = false) {
     const results = await Promise.allSettled([...groups.values()].map(async platformDrafts => {
       for (const draft of platformDrafts) {
         if (batch.cancelled) {
-          await record(draft.id, "needs_attention", "本次发布已停止，此任务尚未提交，可重新选择发布。");
+          await record(draft.id, "needs_attention", "本次发布已停止，此任务尚未提交，可重新选择发布。", undefined, true);
           continue;
         }
         if (blocked.has(getAccount(draft.platform, draft.accountId).id)) {
-          await record(draft.id, "needs_attention", "此账号的上一条任务需要处理，当前任务尚未提交。");
+          await record(draft.id, "needs_attention", "此账号的上一条任务需要处理，当前任务尚未提交。", undefined, true);
           continue;
         }
         let submittedAt: string | undefined;
         try {
+          // Recheck after waiting behind earlier tasks on the same platform.
+          if (localDue && shouldHoldSchedule(draft, getStore().settings.missedSchedulePolicy, Date.now())) {
+            await record(draft.id, "needs_attention", "已错过计划时间超过 15 分钟，已暂停自动发布。请取消定时后重新安排或立即提交。");
+            continue;
+          }
+          const issues = publishIssues(draft, getStore().images);
+          if (issues.length) throw new Error(issues.map(issue => issue.message).join("；"));
           const publishAt = draft.publishAt || draft.xScheduledAt;
           if (!localDue && publishAt && ["tiktok", "bluesky", "facebook"].includes(draft.platform)) {
             updateDraftRecord(draft.id, {status:"local_scheduled", publishAt, scheduleMode:"local", browserPublish:undefined});
@@ -307,13 +317,25 @@ export async function recoverPublishing() {
 
 
 let stopping = false;
+let checkingSchedules = false;
 export async function runDueScheduledDrafts() {
-  if (busy || stopping) return;
-  const due = getStore().drafts.filter(draft => draft.status === "local_scheduled" && !draft.browserPublish &&
-    Number.isFinite(Date.parse(draft.publishAt || "")) && Date.parse(draft.publishAt!) <= Date.now()).slice(0,100);
-  if (!due.length) return;
-  try { await publishDrafts(due.map(draft => draft.id), true); }
-  catch (error) { void log({source:"app",level:"error",step:"schedule.failed",message:"本地定时执行失败，请检查任务状态",detail:errorDetail(error)}); }
+  if (busy || stopping || checkingSchedules) return;
+  checkingSchedules = true;
+  try {
+    const now = Date.now();
+    const due = getStore().drafts.filter(draft => draft.status === "local_scheduled" && !draft.browserPublish &&
+      Number.isFinite(Date.parse(draft.publishAt || "")) && Date.parse(draft.publishAt!) <= now).slice(0,100);
+    if (!due.length) return;
+    const ready: string[] = [];
+    for (const draft of due) {
+      if (shouldHoldSchedule(draft, getStore().settings.missedSchedulePolicy, now)) {
+        await record(draft.id, "needs_attention", "已错过计划时间超过 15 分钟，已暂停自动发布。请取消定时后重新安排或立即提交。");
+      } else ready.push(draft.id);
+    }
+    if (ready.length && !stopping) await publishDrafts(ready, true);
+  } catch (error) {
+    void log({source:"app",level:"error",step:"schedule.failed",message:"本地定时执行失败，请检查任务状态",detail:errorDetail(error)});
+  } finally { checkingSchedules = false; }
 }
 
 export async function stopPublisher() {

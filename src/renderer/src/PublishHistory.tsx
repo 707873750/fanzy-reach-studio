@@ -1,7 +1,7 @@
 import { accountLabel } from "./Accounts";
 import type { PlatformAccount } from "../../shared/types";
 import { defaultAccountId } from "../../shared/accounts";
-import { t, useLanguage } from "./i18n";
+import { translateMessage, t, useLanguage } from "./i18n";
 import { formatDate } from "./i18n";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CheckCircle2, Copy, Trash2 } from "lucide-react";
@@ -14,7 +14,8 @@ function recordStatus(record: Draft) {
   return record.status === "platform_scheduled" || record.browserPublish?.state === "scheduled" ? t("平台已排程") : t("已发布");
 }
 
-export default function PublishHistory({ accounts = [], records, images, platforms, busy, isLocked, onDelete, onLogs }: {
+export default function PublishHistory({ accounts = [], records, images, platforms, busy, isLocked, onDelete, onLogs, initialSelectedId }: {
+  initialSelectedId?: string;
   accounts?: PlatformAccount[];
   records: Draft[];
   images: ImageAsset[];
@@ -26,7 +27,7 @@ export default function PublishHistory({ accounts = [], records, images, platfor
 }) {
   useLanguage();
   const accountName=(d:Draft)=>accountLabel(accounts.find(a=>a.id===(d.accountId||defaultAccountId(d.platform))));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId || null);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<string[] | null>(null);
   const [copyState, setCopyState] = useState<{id:string; message:string} | null>(null);
@@ -76,7 +77,7 @@ export default function PublishHistory({ accounts = [], records, images, platfor
         <div className="detail-heading"><div><div className="eyebrow">{t("发布记录")}</div><h2>{platforms[selected.platform].label} · {accountName(selected)}</h2><p>{t("{0} · {1} 项素材", [recordStatus(selected), selected.imageIds.length])}</p></div><div className="heading-actions"><button className="text-button" onClick={() => onLogs(selected.id)}>{t("查看任务日志")}</button><button className="icon-button danger" title={t("删除当前发布记录")} aria-label={t("删除当前发布记录")} disabled={busy || !canDeletePublishRecord(selected) || isLocked(selected)} onClick={() => setPendingIds([selected.id])}><Trash2 size={17}/></button></div></div>
         <p className="muted">{t("记录更新时间：{0}", [formatDate(selected.updatedAt)])}</p>
         {(selected.publishAt || selected.xScheduledAt) && <p className="muted">{selected.scheduleMode === "local" ? t("本地计划时间") : t("平台排程时间")}：{formatDate((selected.publishAt || selected.xScheduledAt)!)}</p>}
-        {selected.browserPublish?.message && <p className="muted">{selected.browserPublish.message}</p>}
+        {selected.browserPublish?.message && <p className="muted">{translateMessage(selected.browserPublish.message)}</p>}
         <div className="detail-images">{selected.imageIds.map(id => {
           const image = images.find(item => item.id === id);
           return image?.thumbnailDataUrl ? <img key={id} src={image.thumbnailDataUrl} alt={image.fileName}/> : null;

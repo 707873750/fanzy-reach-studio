@@ -2,7 +2,7 @@ import { cropHit, dragCrop, type CropDrag } from "../../shared/crop-drag";
 import { useEffect, useRef, useState } from "react";
 import type { ImageAsset } from "../../shared/types";
 import { emptyImageEdit, type ImageEditOptions, type ImagePreview } from "../../shared/image-edit";
-import { t, useLanguage } from "./i18n";
+import { translateMessage, t, useLanguage } from "./i18n";
 const errorText=(error:unknown)=>String(error).replace(/^Error: /,"").replace(/^Error invoking remote method [^:]+: (?:Error: )?/,"");
 export default function ImageEditor({image,images,onClose,onSaved}:{image:ImageAsset;images:ImageAsset[];onClose:()=>void;onSaved:(image:ImageAsset)=>Promise<void>}) {
   useLanguage();
@@ -67,6 +67,6 @@ export default function ImageEditor({image,images,onClose,onSaved}:{image:ImageA
     {range("水印水平位置",options.watermark.x,0,1,x=>watermark({x}))}{range("水印垂直位置",options.watermark.y,0,1,y=>watermark({y}))}
     <p className="muted">{t("请检查水印是否超出边缘，预览显示最终裁剪效果。")}</p></div></details>
     <button className="button secondary" onClick={()=>{setOptions(emptyImageEdit());setRatio(0);}}>{t("重置编辑")}</button>
-    </fieldset></div><p role="alert" className="edit-error">{t(error)}</p><footer><button className="button primary" disabled={saving||pending||!result||!!error} onClick={async()=>{setSaving(true);setError("");try{const saved=await window.reach.saveImageEdit(sourceId,options);await onSaved(saved);}catch(e){setError(errorText(e));}finally{setSaving(false);}}}>{saving?t("正在保存副本…"):t("保存为新素材")}</button></footer>
+    </fieldset></div><p role="alert" className="edit-error">{translateMessage(error)}</p><footer><button className="button primary" disabled={saving||pending||!result||!!error} onClick={async()=>{setSaving(true);setError("");try{const saved=await window.reach.saveImageEdit(sourceId,options);await onSaved(saved);}catch(e){setError(errorText(e));}finally{setSaving(false);}}}>{saving?t("正在保存副本…"):t("保存为新素材")}</button></footer>
   </div></dialog>;
 }

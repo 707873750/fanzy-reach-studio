@@ -28,6 +28,7 @@ export interface StoreData {
     volcKeysEncrypted?: string;
     volcPendingTask?: { id: string; reqKey: string };
     showBrowser?: boolean;
+    missedSchedulePolicy?: "ask" | "catch_up";
     browserChannel?: "msedge" | "chrome" | "chromium";
   };
 }

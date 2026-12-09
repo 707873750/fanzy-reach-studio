@@ -1,6 +1,8 @@
 // Run after npm run build: electron tests/draft-workflow-desktop.cjs
 // Isolated fixture data; no access to the user's store or publishing services.
 if (process.type === 'renderer') {
+  // These workflow fixtures assert Chinese labels; the locale test uses the app default.
+  if (!process.argv.includes('--test-default-language') && !localStorage.getItem('fanzy-reach.ui-language')) localStorage.setItem('fanzy-reach.ui-language', 'zh-CN');
   const make = (id, extra = {}) => ({id, platform:'x', imageIds:[], title:id, caption:`文案 ${id}`, hashtags:[], altText:'', status:'draft', scheduledAt:null, preparedFolder:null, publishedUrl:null, createdAt:'2026-01-01T00:00:00Z', updatedAt:'2026-01-01T00:00:00Z', ...extra});
   const fixture = window.fixture = {
     drafts:[make('plain'), make('failed', {browserPublish:{state:'needs_attention',message:'尚未提交'}}), make('uncertain', {browserPublish:{state:'uncertain',message:'请核对结果'}}), make('published', {status:'published',publishedUrl:'https://x.com/i/status/123456789'}), make('platform-scheduled', {status:'platform_scheduled',publishedUrl:'https://x.com/compose/post',xScheduledAt:'2030-01-01T00:00:00Z'})],

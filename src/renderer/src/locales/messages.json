@@ -2680,5 +2680,285 @@
   "图片处理失败，请检查素材文件或稍后重试。": ["Image processing failed. Check the media file or try again later.", "画像を処理できませんでした。素材ファイルを確認するか、後でもう一度お試しください。", "이미지 처리에 실패했습니다. 미디어 파일을 확인하거나 나중에 다시 시도하세요."],
   "拖动整图或框外重新框选；拖动框内移动，拖动边角缩放。": ["Drag on the full image or outside the crop to draw a new area. Drag inside to move it, or drag its edges and corners to resize.", "画像全体や枠の外をドラッグして範囲を選択。枠内をドラッグして移動し、辺や角をドラッグしてサイズを変更できます。", "전체 이미지나 영역 밖을 드래그해 새 영역을 선택하세요. 안쪽을 드래그하면 이동하고 가장자리와 모서리를 드래그하면 크기를 조절합니다."],
   "精细调整": ["Fine adjustments", "微調整", "세부 조정"],
-  "原图保持不变": ["Original image unchanged", "元画像は変更されません", "원본 이미지는 변경되지 않습니다"]
+  "原图保持不变": ["Original image unchanged", "元画像は変更されません", "원본 이미지는 변경되지 않습니다"],
+  "发布前检查": [
+    "Pre-publish checks",
+    "公開前チェック",
+    "게시 전 확인"
+  ],
+  "提交时会保存当前草稿的修改。登录有效性与平台权限将在执行时检查。": [
+    "Submitting saves changes to the current draft. Login and platform permissions are checked during execution.",
+    "送信時に現在の下書きの変更を保存します。ログイン状態と権限は実行時に確認します。",
+    "제출 시 현재 초안의 변경 사항을 저장합니다. 로그인과 플랫폼 권한은 실행 시 확인합니다."
+  ],
+  "正文与标签 {0} 字符": [
+    "Text and tags: {0} characters",
+    "本文とタグ：{0} 文字",
+    "본문 및 태그: {0}자"
+  ],
+  "本地定时，需保持应用运行": [
+    "Local schedule; keep the app running",
+    "ローカル予約：アプリの起動が必要",
+    "로컬 예약: 앱 실행 필요"
+  ],
+  "优先平台排程，不可用时转本地定时": [
+    "Platform scheduling preferred; local fallback",
+    "プラットフォーム予約を優先、非対応時はローカル予約",
+    "플랫폼 예약 우선, 불가 시 로컬 예약"
+  ],
+  "尚未记录登录时间，请先核对账号登录。": [
+    "No saved login time. Check this account before publishing.",
+    "ログイン保存時刻がありません。アカウントを確認してください。",
+    "저장된 로그인 시간이 없습니다. 계정 로그인을 확인하세요."
+  ],
+  "查看草稿": [
+    "View draft",
+    "下書きを表示",
+    "초안 보기"
+  ],
+  "本次发布结果": [
+    "Batch results",
+    "今回の公開結果",
+    "이번 게시 결과"
+  ],
+  "查看并处理": [
+    "View and resolve",
+    "表示して対応",
+    "보기 및 처리"
+  ],
+  "平台文案设置": [
+    "Platform copy settings",
+    "プラットフォーム別の文案設定",
+    "플랫폼별 문구 설정"
+  ],
+  "下一步：创建草稿后，前往发布队列检查并提交。": [
+    "Next: create drafts, then review and submit them from the publishing queue.",
+    "次へ：下書きを作成し、公開キューで確認して送信します。",
+    "다음: 초안을 만든 후 게시 대기열에서 확인하고 제출하세요."
+  ],
+  "打开平台核对": [
+    "Check on platform",
+    "プラットフォームで確認",
+    "플랫폼에서 확인"
+  ],
+  "重新登录": [
+    "Log in again",
+    "再ログイン",
+    "다시 로그인"
+  ],
+  "错过本地定时任务时": [
+    "Missed local schedules",
+    "ローカル予約の時刻を過ぎた場合",
+    "로컬 예약 시간을 놓친 경우"
+  ],
+  "迟到超过 15 分钟暂停，等待处理（推荐）": [
+    "Pause when over 15 minutes late (recommended)",
+    "15 分以上遅れたら一時停止（推奨）",
+    "15분 이상 지연 시 일시 중지 (권장)"
+  ],
+  "恢复后自动补发": [
+    "Publish missed tasks on resume",
+    "復帰後に遅れたタスクを自動公開",
+    "복귀 후 놓친 작업 자동 게시"
+  ],
+  "已暂停的任务不会因更改设置自动恢复。请到本地定时任务中处理。": [
+    "Changing this setting does not resume paused tasks. Review them in Local schedules.",
+    "設定を変更しても停止中のタスクは再開しません。ローカル予約で対応してください。",
+    "설정을 변경해도 일시 중지된 작업은 재개되지 않습니다. 로컬 예약에서 처리하세요."
+  ],
+  "执行失败不会自动重试，请查看发布队列。": [
+    "Failed tasks are not retried automatically. Check the publishing queue.",
+    "失敗したタスクは自動再試行しません。公開キューを確認してください。",
+    "실패한 작업은 자동 재시도하지 않습니다. 게시 대기열을 확인하세요."
+  ],
+  "已暂停，等待处理": [
+    "Paused for review",
+    "一時停止・要確認",
+    "일시 중지, 확인 필요"
+  ],
+  "查看并提交": [
+    "Review and submit",
+    "確認して送信",
+    "확인 및 제출"
+  ],
+  "查看任务": [
+    "View task",
+    "タスクを表示",
+    "작업 보기"
+  ],
+  "待核对": [
+    "Needs verification",
+    "要確認",
+    "확인 필요"
+  ],
+  "未执行": [
+    "Not attempted",
+    "未実行",
+    "미실행"
+  ],
+  "失败，需处理": [
+    "Failed; action needed",
+    "失敗・対応が必要",
+    "실패, 조치 필요"
+  ],
+  "素材缺失，请重新导入或重新创建草稿。": [
+    "Media is missing. Import it again or recreate the draft.",
+    "素材がありません。再インポートするか下書きを作り直してください。",
+    "미디어가 없습니다. 다시 가져오거나 초안을 다시 만드세요."
+  ],
+  "请填写 Pinterest 图板名称。": [
+    "Enter the Pinterest board name.",
+    "Pinterest のボード名を入力してください。",
+    "Pinterest 보드 이름을 입력하세요."
+  ],
+  "发布账号不可用，请重新选择。": [
+    "Publishing account unavailable. Select another account.",
+    "公開アカウントが利用できません。選び直してください。",
+    "게시 계정을 사용할 수 없습니다. 다시 선택하세요."
+  ],
+  "图片数量超过当前平台的应用上限，请重新分组。": [
+    "Too many images for this platform in the app. Split the draft.",
+    "画像数がアプリの上限を超えています。下書きを分割してください。",
+    "이미지 수가 앱의 플랫폼별 제한을 초과했습니다. 초안을 나누세요."
+  ],
+  "Facebook 暂不支持自动填写替代文本，请清空后发布。": [
+    "Automatic Facebook alt text is not supported. Clear it before publishing.",
+    "Facebook の代替テキスト自動入力は非対応です。削除してから公開してください。",
+    "Facebook 대체 텍스트 자동 입력은 지원하지 않습니다. 비운 후 게시하세요."
+  ],
+  "Bluesky 正文与话题合计最多 300 字符，请缩短文案": [
+    "Bluesky text and tags exceed 300 characters. Shorten the text.",
+    "Bluesky の本文とタグが 300 文字を超えています。短くしてください。",
+    "Bluesky 본문과 태그가 300자를 초과합니다. 줄여주세요."
+  ],
+  "已错过计划时间超过 15 分钟，已暂停自动发布。请取消定时后重新安排或立即提交。": [
+    "Over 15 minutes late; automatic publishing paused. Cancel the schedule to reschedule or submit now.",
+    "予定から 15 分以上経過したため一時停止しました。予約を解除して再設定するか今すぐ送信してください。",
+    "예정 시간보다 15분 이상 늦어 자동 게시가 중지되었습니다. 예약을 취소한 후 다시 예약하거나 바로 제출하세요."
+  ],
+  "留空立即发布；定时需至少提前 5 分钟。保存后仍需提交。平台排程确认后可关闭应用；本地任务需保持电脑唤醒、联网和登录有效。迟到超过 15 分钟默认暂停，可在设置中更改。已提交的平台排程请前往平台修改。": [
+    "Leave blank to publish now; schedule at least 5 minutes ahead. Save, then submit. Confirmed platform schedules run without the app. Local tasks need an awake computer, network and valid login. Tasks over 15 minutes late pause by default; change this in settings. Edit submitted platform schedules on the platform.",
+    "空欄なら即時公開。予約は 5 分以上先に設定し、保存後に送信してください。確定済みのプラットフォーム予約はアプリ不要です。ローカル予約には起動中の PC、通信、有効なログインが必要です。15 分以上の遅延は既定で一時停止します。送信済みの予約はプラットフォームで変更してください。",
+    "비워 두면 즉시 게시합니다. 예약은 최소 5분 이후로 설정하고 저장 후 제출하세요. 확인된 플랫폼 예약은 앱 없이 실행됩니다. 로컬 작업에는 깨어 있는 컴퓨터, 네트워크, 유효한 로그인이 필요합니다. 기본적으로 15분 이상 늦으면 일시 중지되며 설정에서 변경할 수 있습니다. 제출된 플랫폼 예약은 해당 플랫폼에서 수정하세요."
+  ],
+  "立即发布": [
+    "Publish now",
+    "今すぐ公開",
+    "즉시 게시"
+  ],
+  "首次发布": [
+    "First post",
+    "初回投稿",
+    "첫 게시"
+  ],
+  "连接平台账号": [
+    "Connect an account",
+    "アカウント接続",
+    "계정 연결"
+  ],
+  "导入素材": [
+    "Import media",
+    "素材を読み込む",
+    "미디어 가져오기"
+  ],
+  "准备文案": [
+    "Prepare your copy",
+    "文案を準備",
+    "문구 준비"
+  ],
+  "预览并发布": [
+    "Preview and publish",
+    "確認して公開",
+    "미리보기 및 게시"
+  ],
+  "查看结果": [
+    "View results",
+    "結果を確認",
+    "결과 보기"
+  ],
+  "首次发布引导": [
+    "First-post guide",
+    "初回投稿ガイド",
+    "첫 게시 안내"
+  ],
+  "首次发布流程已完成": [
+    "Your first-post workflow is complete",
+    "初回投稿の手順が完了しました",
+    "첫 게시 과정을 완료했습니다"
+  ],
+  "完成你的首次发布": [
+    "Create your first post",
+    "初めての投稿を完成させましょう",
+    "첫 게시를 완료하세요"
+  ],
+  "已完成 {0}/5 步，进度保存在本机。": [
+    "{0}/5 steps complete. Progress is saved on this device.",
+    "{0}/5 ステップ完了。進捗はこの端末に保存されます。",
+    "{0}/5단계 완료. 진행 상황은 이 기기에 저장됩니다."
+  ],
+  "收起引导": [
+    "Close guide",
+    "ガイドを閉じる",
+    "안내 닫기"
+  ],
+  "暂时跳过": [
+    "Skip for now",
+    "今はスキップ",
+    "지금은 건너뛰기"
+  ],
+  "首次发布进度": [
+    "First-post progress",
+    "初回投稿の進捗",
+    "첫 게시 진행 상황"
+  ],
+  "已完成": [
+    "Complete",
+    "完了",
+    "완료"
+  ],
+  "下一步": [
+    "Next step",
+    "次のステップ",
+    "다음 단계"
+  ],
+  "待完成": [
+    "To do",
+    "未完了",
+    "미완료"
+  ],
+  "先连接一个社交平台账号。登录后点击「完成登录 / 关闭窗口」保存；应用 AI 账户与平台账号相互独立。": [
+    "Connect one social account. After logging in, choose “Finish login / close window” to save it. Your app AI account is separate from social accounts.",
+    "まず SNS アカウントを接続します。ログイン後「ログイン完了 / ウィンドウを閉じる」で保存してください。AI 用アカウントとは別です。",
+    "먼저 소셜 계정을 연결하세요. 로그인 후 “로그인 완료 / 창 닫기”로 저장하세요. 앱 AI 계정과 소셜 계정은 별개입니다."
+  ],
+  "导入一张图片或一条视频，选择要发布的素材。": [
+    "Import a photo or video and select the media you want to publish.",
+    "画像または動画を読み込み、投稿する素材を選択します。",
+    "이미지 또는 동영상을 가져오고 게시할 미디어를 선택하세요."
+  ],
+  "选择平台和账号，填写文案并创建草稿；已有草稿可继续编辑。AI 为可选功能，也可以手动填写。": [
+    "Choose platforms and accounts, write your copy and create drafts, or continue an existing draft. AI is optional; you can write manually.",
+    "プラットフォームとアカウントを選び、文案を入力して下書きを作成します。既存の下書きも編集できます。AI は任意で、手入力も可能です。",
+    "플랫폼과 계정을 선택하고 문구를 작성해 초안을 만드세요. 기존 초안을 편집할 수도 있습니다. AI는 선택 사항이며 직접 작성해도 됩니다."
+  ],
+  "检查草稿预览、账号和发布前提示，再勾选草稿并提交。引导不会替你发布。": [
+    "Check the preview, account and pre-publish checks, then select and submit the draft. This guide never publishes for you.",
+    "プレビュー、アカウント、公開前の確認事項を確認し、下書きを選んで送信します。ガイドが自動で公開することはありません。",
+    "미리보기, 계정, 게시 전 안내를 확인한 후 초안을 선택해 제출하세요. 안내 기능이 대신 게시하지는 않습니다."
+  ],
+  "打开发布记录查看成功结果；失败或待确认任务请先核对。排程成功不代表已经发布。": [
+    "Open publishing history to view a successful post. Resolve failed or uncertain tasks first. A confirmed schedule is not a published post.",
+    "公開履歴で成功した投稿を確認します。失敗や結果不明のタスクは先に確認してください。予約の成功は公開完了ではありません。",
+    "게시 기록에서 성공한 결과를 확인하세요. 실패하거나 확인 대기 중인 작업은 먼저 확인하세요. 예약 성공은 게시 완료가 아닙니다."
+  ],
+  "之后可随时从顶部「首次发布」重新打开此清单。": [
+    "You can reopen this checklist anytime using “First post” at the top.",
+    "上部の「初回投稿」からいつでも再表示できます。",
+    "상단의 “첫 게시”에서 언제든 이 목록을 다시 열 수 있습니다."
+  ],
+  "本机偏好暂时无法保存，引导进度仅在本次打开期间保留。": [
+    "Preferences cannot be saved right now. Guide progress will last only for this session.",
+    "設定を保存できません。進捗は今回の起動中のみ保持されます。",
+    "지금은 설정을 저장할 수 없습니다. 안내 진행 상황은 이번 실행 중에만 유지됩니다."
+  ]
 }

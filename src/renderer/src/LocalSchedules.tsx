@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { CalendarClock, Trash2 } from "lucide-react";
 import type { Draft, ImageAsset, Platform } from "../../shared/types";
 import { canDeleteDraft } from "../../shared/draft-lifecycle";
-import { formatDate, t, useLanguage } from "./i18n";
+import { translateMessage, formatDate, t, useLanguage } from "./i18n";
 
-export default function LocalSchedules({ accounts = [], tasks, images, platforms, busy, isLocked, onDelete, onCancel, onLogs }: {
+export default function LocalSchedules({ accounts = [], tasks, images, platforms, missedSchedulePolicy, busy, isLocked, onDelete, onCancel, onLogs }: {
   accounts?: PlatformAccount[];
+  missedSchedulePolicy?: "ask" | "catch_up";
   tasks: Draft[];
   images: ImageAsset[];
   platforms: Record<Platform, { label: string }>;
@@ -36,7 +37,7 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
     </section>
     <div className="schedule-box local-schedule-help">
       <strong><CalendarClock size={16}/>{t("请保持电脑唤醒和程序运行。")}</strong>
-      <p>{t("任务到时自动发布，需保持联网和平台登录有效。错过的任务会在恢复后补发；执行失败后请到发布队列查看。")}</p>
+      <p>{t(missedSchedulePolicy === "catch_up" ? "恢复后自动补发" : "迟到超过 15 分钟暂停，等待处理（推荐）")} · {t("执行失败不会自动重试，请查看发布队列。")}</p>
       <p>{t("删除任务会同时删除对应草稿，且不再自动发布；素材库内容保留。仅取消定时可保留草稿。")}</p>
     </div>
     {!tasks.length ? <section className="panel empty-state"><div className="empty-icon"><CalendarClock/></div><h3>{t("暂无本地定时任务")}</h3><p>{t("在发布队列提交定时草稿后，使用本地定时的任务会自动显示在这里。")}</p></section> : <section className="panel local-schedule-list">
@@ -57,8 +58,9 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
             <strong>{platforms[task.platform].label} · {accountName(task)} · {task.title || t("未填写标题")}</strong>
             <p className="local-schedule-caption">{task.caption || t("未填写文案")}</p>
             <p className="local-schedule-time"><CalendarClock size={13}/>{time && Number.isFinite(Date.parse(time)) ? formatDate(time) : t("未设置发布时间")} · {t("{0} 项素材", [task.imageIds.length])}</p>
+            {task.browserPublish?.state === "needs_attention" && <strong className="schedule-held">{t("已暂停，等待处理")}</strong>}
             {locked && <p className="muted">{t("任务正在执行或已锁定，暂不可删除。")}</p>}
-            {task.browserPublish?.message && <p className="muted">{task.browserPublish.message}</p>}
+            {task.browserPublish?.message && <p className="muted">{translateMessage(task.browserPublish.message)}</p>}
           </div>
           <div className="local-schedule-actions">
             <button className="text-button" onClick={() => onLogs(task.id)}>{t("查看任务日志")}</button>

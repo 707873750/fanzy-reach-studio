@@ -22,10 +22,23 @@ const waitFor = async predicate => {
 };
 const urlModule={exports:{}};
 vm.runInNewContext(ts.transpileModule(await fs.readFile('src/shared/post-url.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports:urlModule.exports,URL});
+const sharedModules = new Map();
+async function loadShared(name) {
+  if (sharedModules.has(name)) return sharedModules.get(name);
+  const source = await fs.readFile(`src/shared/${name}.ts`, 'utf8');
+  const requires = [...source.matchAll(/from "\.\/([^".]+)"/g)].map(m=>m[1]).filter(n=>n!=='types');
+  const dependencies = Object.fromEntries(await Promise.all(requires.map(async n=>['./'+n,await loadShared(n)])));
+  const module={exports:{}};
+  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{exports:module.exports,require:n=>dependencies[n],Intl});
+  sharedModules.set(name,module.exports);return module.exports;
+}
+const checks=await loadShared('publish-checks');
+const settings={};
+const images=[{id:'photo',mimeType:'image/jpeg',fileName:'photo.jpg',width:800,height:600}];
 const store={
   findDraft:id=>drafts.find(d=>d.id===id),
   getAppPaths:()=>({base:'/fixture'}),
-  getStore:()=>({settings:{},drafts}),
+  getStore:()=>({settings,images,drafts}),
   persistStore:async()=>{},
   updateDraftRecord:(id,patch)=>Object.assign(store.findDraft(id),patch)
 };
@@ -70,12 +83,13 @@ const dependencies={
   './publisher-runtime':{publisherCommand:()=>({command:'fixture-python',args:[]}),macSessionKey:()=>undefined},
   './run-logger':{log:async e=>events.push(e),errorDetail:String},
   '../shared/post-url':urlModule.exports,
+  '../shared/publish-checks':checks,
   './performance-monitor':{setPerformancePublishing:()=>{}}
 };
 const sandbox={exports:{},require:name=>{assert.ok(name in dependencies,name);return dependencies[name];},process:{env:{}},setTimeout,clearTimeout};
 vm.runInNewContext(compiled,sandbox);
 const api=sandbox.exports;
-const make=(id,platform)=>({id,platform,imageIds:['photo'],status:'draft'});
+const make=(id,platform)=>({id,platform,imageIds:['photo'],status:'draft',title:'',caption:'test',hashtags:[],altText:'',boardName:'Fixture'});
 drafts=[make('x1','x'),make('x2','x'),make('t1','tiktok'),make('t2','tiktok')];
 await api.openPlatformBrowser('x');await api.closePlatformBrowser('x');
 const batch=api.publishDrafts(drafts.map(d=>d.id));
@@ -176,6 +190,36 @@ await Promise.all([preparingBatch,stopPreparing]);
 prepareGate=undefined;
 assert.equal(starts.length,0,'cancellation during preparation never launches a worker');
 assert.equal(drafts[0].browserPublish.state,'needs_attention');
+// Missed schedules are held once, survive restart and never resume just by changing policy.
+starts=[];
+drafts=[{...make('late','facebook'),status:'local_scheduled',publishAt:new Date(Date.now()-16*60000).toISOString()}, {...make('on-time','x'),status:'local_scheduled',publishAt:new Date(Date.now()-1000).toISOString()}];
+await Promise.all([api.runDueScheduledDrafts(),api.runDueScheduledDrafts()]);
+assert.equal(drafts[0].status,'local_scheduled');
+assert.equal(drafts[0].browserPublish.state,'needs_attention');
+assert.ok(!starts.includes('late'));assert.ok(starts.includes('on-time'));
+await api.recoverPublishing();
+await api.saveBrowserSettings({showBrowser:false,channel:'chrome',missedSchedulePolicy:'catch_up'});
+await api.runDueScheduledDrafts();assert.ok(!starts.includes('late'));
+drafts=[{...make('catch-up','facebook'),status:'local_scheduled',publishAt:new Date(Date.now()-3600000).toISOString()}];
+await api.runDueScheduledDrafts();assert.equal(drafts[0].status,'published');
+await assert.rejects(api.saveBrowserSettings({showBrowser:false,channel:'chrome',missedSchedulePolicy:'invalid'}));
+await api.saveBrowserSettings({showBrowser:false,channel:'chrome',missedSchedulePolicy:'ask'});
+starts=[];drafts=[{...make('waiting-late','x'),status:'local_scheduled',publishAt:new Date(Date.now()-16*60000).toISOString()}];
+await api.publishDrafts(['waiting-late'],true);
+assert.equal(starts.length,0,'execution-time guard holds tasks that became late while waiting');
+assert.equal(drafts[0].browserPublish.state,'needs_attention');
+// Preflight catches invalid media and board configuration before any browser action.
+starts=[];drafts=[{...make('missing','x'),imageIds:['missing']}, {...make('no-board','pinterest'),boardName:''}];
+await api.publishDrafts(drafts.map(d=>d.id));assert.equal(starts.length,0);
+assert.ok(drafts.every(d=>d.browserPublish.state==='needs_attention'));
+const sample=make('valid','bluesky');
+assert.equal(checks.publishIssues({...sample,caption:'a'.repeat(301)},images).length,1);
+assert.equal(checks.publishIssues({...sample,caption:'👨‍👩‍👧‍👦'.repeat(300)},images).length,0);
+assert.equal(checks.publishOutcome({...sample,browserPublish:{state:'uncertain'}}),'待核对');
+assert.equal(checks.publishOutcome({...sample,browserPublish:{state:'needs_attention',notAttempted:true}}),'未执行');
+assert.equal(checks.shouldHoldSchedule({publishAt:new Date(1000).toISOString()},'ask',901000),false);
+assert.equal(checks.shouldHoldSchedule({publishAt:new Date(1000).toISOString()},'ask',901001),true);
+console.log('PASS: missed schedule grace boundary, hold persistence, explicit catch-up policy, overlapping ticks and preflight validation');
 await api.stopPublisher();
 assert.ok(spawned.every(child=>child.exitCode!==null));
 console.log('PASS: concurrency, ordering, checkpoint isolation, cancellation before/after submission and preparation, queued tasks stopped, restart after cancellation, login reuse and shutdown');
