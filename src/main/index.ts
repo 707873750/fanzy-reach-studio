@@ -18,7 +18,9 @@ import { runDueScheduledDrafts, assertNotPublishing, getBrowserSettings, saveBro
 import { initLogs, log, getLogs, flushLogs, errorDetail } from "./run-logger";
 import { getPlatformDefaults, savePlatformDefaults } from "./platform-settings";
 import { startPerformanceMonitor } from "./performance-monitor";
+import { installUnsavedChangesGuard } from "./unsaved-changes";
 let stopPerformanceMonitor: (()=>void) | undefined;
+let confirmDiscardOnExit: (()=>boolean) | undefined;
 
 const primaryInstance = app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
@@ -284,6 +286,7 @@ function createWindow() {
     }
   });
 
+  confirmDiscardOnExit = installUnsavedChangesGuard(mainWindow);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
@@ -302,6 +305,7 @@ function createWindow() {
 
   mainWindow.on("closed", () => {
     mainWindow = null;
+    confirmDiscardOnExit = undefined;
   });
 }
 
@@ -324,6 +328,7 @@ app.whenReady().then(async () => {
 let closing = false;
 app.on("before-quit", event => {
   if (closing) return;
+  if (confirmDiscardOnExit && !confirmDiscardOnExit()) { event.preventDefault(); return; }
   event.preventDefault();
   closing = true;
   stopPerformanceMonitor?.();

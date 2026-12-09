@@ -4,6 +4,7 @@ import type { PlatformDefaults, PlatformDefaultsMap } from "../shared/types";
 import type { BrowserSettings, CopyOptions, DraftPatch, Draft, ImageAsset, ImportResult, Platform, SettingsView, RunLog, LogSnapshot } from "../shared/types";
 
 const api = {
+  setUnsavedChanges: (warning: import('../shared/types').UnsavedChangesWarning | null) => ipcRenderer.send('drafts:unsaved-changes', warning),
   previewImageEdit: (id: string, options: import("../shared/image-edit").ImageEditOptions) => ipcRenderer.invoke("images:edit-preview",id,options),
   saveImageEdit: (id: string, options: import("../shared/image-edit").ImageEditOptions) => ipcRenderer.invoke("images:edit-save",id,options),
   previewPublishImage: (id: string, platform: Platform) => ipcRenderer.invoke("images:publish-preview",id,platform),
@@ -19,7 +20,7 @@ const api = {
   backendLogin: (username: string, password: string): Promise<SettingsView> => ipcRenderer.invoke('backend:login', username, password),
   backendRegister: (username: string, password: string): Promise<SettingsView> => ipcRenderer.invoke('backend:register', username, password),
   backendLogout: (): Promise<SettingsView> => ipcRenderer.invoke('backend:logout'),
-  backendAccount: (): Promise<import('../shared/backend').BackendAccount> => ipcRenderer.invoke('backend:account'),
+  backendAccount: (): Promise<import('../shared/backend').BackendAccount | null> => ipcRenderer.invoke('backend:account'),
   backendCheckin: (): Promise<import('../shared/backend').BackendAccount> => ipcRenderer.invoke('backend:checkin'),
   saveVolcKeys: (ak: string, sk: string): Promise<SettingsView> => ipcRenderer.invoke("settings:volc-save", ak, sk),
   clearVolcKeys: (): Promise<SettingsView> => ipcRenderer.invoke("settings:volc-clear"),

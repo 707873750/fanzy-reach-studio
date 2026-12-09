@@ -19,6 +19,7 @@ export interface StoreData {
     contentStyles?: import("../shared/types").ContentStyle[];
     backendUrl?: string;
     backendTokenEncrypted?: string;
+    backendSessionExpired?: boolean;
     backendUserId?: string;
     backendPendingTask?: { id: string };
     platformDefaults?: Partial<PlatformDefaultsMap>;

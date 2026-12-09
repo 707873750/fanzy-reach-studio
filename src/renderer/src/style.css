@@ -28,6 +28,7 @@
 .first-publish-guide footer p,.first-publish-guide > p { margin:0; font-size:12px; line-height:1.6; color:#bfb5ce; }
 .first-publish-guide footer button { flex-shrink:0; }
 .account-panel,.create-panel,.draft-detail { scroll-margin-top:20px; }
+.draft-unsaved { color:#f0c681; background:#30281d; border:1px solid #655031; border-radius:8px; padding:10px 12px; font-size:12px; }
 @media(max-width:1200px) { .first-publish-guide li button { flex-direction:column; align-items:flex-start; gap:7px; } }
 
 * { box-sizing: border-box; }

@@ -24,6 +24,8 @@ jobs:
             platform: mac
             arch: x64
     runs-on: ${{ matrix.runner }}
+    env:
+      MAIN_VITE_BACKEND_URL: ${{ vars.MAIN_VITE_BACKEND_URL }}
     defaults:
       run:
         shell: bash
@@ -38,6 +40,8 @@ jobs:
         with:
           python-version: '3.12'
           architecture: ${{ matrix.arch }}
+      - name: Check release backend configuration
+        run: node scripts/check-release-config.mjs
       - name: Install dependencies
         run: |
           npm ci
@@ -46,6 +50,10 @@ jobs:
       - name: Check source
         run: |
           npm run typecheck
+          node tests/i18n.test.mjs
+          node tests/release-config.test.mjs
+          node tests/backend-caption.test.mjs
+          node tests/unsaved-changes.test.mjs
           node tests/parallel-publisher.test.mjs
           node tests/publisher-runtime.test.mjs
           python -m unittest discover -s python -p test_desktop_platform.py -v

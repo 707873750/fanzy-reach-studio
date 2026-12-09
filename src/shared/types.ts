@@ -84,9 +84,12 @@ export interface Draft {
 
 export interface SettingsView {
   backendLoggedIn?: boolean;
+  backendSessionExpired?: boolean;
   hasVolcKeys?: boolean;
   hasPendingImageTask?: boolean;
 }
+
+export interface UnsavedChangesWarning { message: string; stay: string; discard: string; }
 
 export interface ImportResult {
   imported: ImageAsset[];
@@ -100,6 +103,7 @@ export interface CreateDraftResult {
 
 export interface ContentStyle { name: string; language: string; tone: string; audience: string; brand: string; forbidden: string; }
 export interface ReachApi {
+  setUnsavedChanges: (warning: UnsavedChangesWarning | null) => void;
   previewImageEdit: (id: string, options: import("./image-edit").ImageEditOptions) => Promise<import("./image-edit").ImagePreview>;
   saveImageEdit: (id: string, options: import("./image-edit").ImageEditOptions) => Promise<ImageAsset>;
   previewPublishImage: (id: string, platform: Platform) => Promise<import("./image-edit").ImagePreview>;
@@ -115,7 +119,7 @@ export interface ReachApi {
   backendLogin: (username: string, password: string) => Promise<SettingsView>;
   backendRegister: (username: string, password: string) => Promise<SettingsView>;
   backendLogout: () => Promise<SettingsView>;
-  backendAccount: () => Promise<import('./backend').BackendAccount>;
+  backendAccount: () => Promise<import('./backend').BackendAccount | null>;
   backendCheckin: () => Promise<import('./backend').BackendAccount>;
   saveVolcKeys: (ak: string, sk: string) => Promise<SettingsView>;
   clearVolcKeys: () => Promise<SettingsView>;

@@ -1,4 +1,9 @@
 {
+  "AI 账户登录已过期，请重新登录。": ["Your AI session has expired. Sign in again.", "AI アカウントのセッションが切れました。再度ログインしてください。", "AI 계정 세션이 만료되었습니다. 다시 로그인하세요."],
+  "重新登录 AI 账户": ["Sign in to AI again", "AI アカウントに再ログイン", "AI 계정에 다시 로그인"],
+  "当前草稿有未保存的修改，确定放弃修改并离开吗？": ["This draft has unsaved changes. Discard them and leave?", "この下書きには未保存の変更があります。変更を破棄して移動しますか？", "이 초안에 저장하지 않은 변경 사항이 있습니다. 변경 사항을 버리고 이동할까요?"],
+  "继续编辑": ["Keep editing", "編集を続ける", "계속 편집"],
+  "放弃修改并离开": ["Discard and leave", "変更を破棄して移動", "변경 사항을 버리고 이동"],
   "Facebook 已确认创建帖子。": ["Facebook confirmed that the post was created.", "Facebook で投稿の作成が確認されました。", "Facebook에서 게시물 생성이 확인되었습니다."],
   "TikTok 已确认接收作品；审核状态与可见范围请以平台为准。": ["TikTok confirmed receipt. Check the platform for review status and visibility.", "TikTok で作品の受信が確認されました。審査状況と公開範囲はプラットフォームで確認してください。", "TikTok에서 콘텐츠 수신이 확인되었습니다. 검토 상태와 공개 범위는 플랫폼에서 확인하세요."],
   "TikTok 已确认提交作品；审核状态与可见范围请以平台为准。": ["TikTok confirmed submission. Check the platform for review status and visibility.", "TikTok で作品の送信が確認されました。審査状況と公開範囲はプラットフォームで確認してください。", "TikTok에서 콘텐츠 제출이 확인되었습니다. 검토 상태와 공개 범위는 플랫폼에서 확인하세요."],

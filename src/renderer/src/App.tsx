@@ -30,6 +30,7 @@ import LocalSchedules from "./LocalSchedules";
 import ContentStudio from "./ContentStudio";
 import CaptionTools from "./CaptionTools";
 import CaptionEditor from "./CaptionEditor";
+import { cleanCaption, plainHtml } from "./rich-caption";
 
 type Page = "studio" | "library" | "queue" | "schedules" | "history" | "settings" | "logs";
 
@@ -46,7 +47,7 @@ function App() {
   const language = useLanguage();
   const STATUS_LABEL: Record<string, string> = {draft:t("草稿"),ready:t("待发布"),scheduled:t("已设提醒"),local_scheduled:t("本地待发布"),prepared:t("素材已准备"),published:t("已发布"),reminder_due:t("提醒已到期"),platform_scheduled:t("平台已排程"),running:t("正在发布"),needs_attention:t("需要处理"),uncertain:t("已提交，结果待确认"),succeeded:t("发布成功")};
   const [logDraftId, setLogDraftId] = useState("");
-  const [page, setPage] = useState<Page>("library");
+  const [page, setPageState] = useState<Page>("library");
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [guideOpenRequest, setGuideOpenRequest] = useState(0);
   const [guideAnchor, setGuideAnchor] = useState<{selector:string}>();
@@ -68,7 +69,8 @@ function App() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [pendingImageDeleteIds, setPendingImageDeleteIds] = useState<string[] | null>(null);
-  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
+  const [selectedDraftId, setSelectedDraftIdState] = useState<string | null>(null);
+  const [loadedDraftId, setLoadedDraftId] = useState<string | null>(null);
   const [platforms, setPlatforms] = useState<Platform[]>(["instagram", "x", "pinterest", "tiktok", "bluesky", "facebook"]);
   const [copyPlatform, setCopyPlatform] = useState<Platform>("instagram");
   const activeCopyPlatform = platforms.includes(copyPlatform) ? copyPlatform : platforms[0];
@@ -133,6 +135,37 @@ function App() {
     (Date.parse(a.publishAt || a.xScheduledAt || "") || 0) - (Date.parse(b.publishAt || b.xScheduledAt || "") || 0)), [drafts]);
   const publishRecords = useMemo(() => drafts.filter(isPublishRecord).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [drafts]);
   const selectedDraft = queueDrafts.find((draft) => draft.id === selectedDraftId) || null;
+  const localScheduleInput = (draft: Draft) => {
+    const time = draft.publishAt || draft.xScheduledAt;
+    const date = time ? new Date(time) : null;
+    return date && Number.isFinite(date.getTime()) ? new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16) : "";
+  };
+  const editorState = JSON.stringify([draftImageIds, draftAccount, caption, cleanCaption(captionHtml ?? plainHtml(caption)), title, altText, hashtags.split(/\s+/).filter(Boolean), boardName, tiktokPrivacy, xScheduleAt]);
+  const savedEditorState = selectedDraft ? JSON.stringify([selectedDraft.imageIds, selectedDraft.accountId || defaultAccountId(selectedDraft.platform), selectedDraft.caption, cleanCaption(selectedDraft.captionHtml ?? plainHtml(selectedDraft.caption)), selectedDraft.title, selectedDraft.altText, selectedDraft.hashtags, selectedDraft.boardName || "", selectedDraft.tiktokPrivacy || "self_only", localScheduleInput(selectedDraft)]) : "";
+  const hasUnsavedDraft = Boolean(selectedDraft && loadedDraftId === selectedDraft.id && canEditCopy(selectedDraft) && editorState !== savedEditorState);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = hasUnsavedDraft;
+  function confirmDiscardDraft() {
+    if (!dirtyRef.current) return true;
+    if (busy || !window.confirm(t("当前草稿有未保存的修改，确定放弃修改并离开吗？"))) return false;
+    restoreDraftEditor();
+    dirtyRef.current = false;
+    return true;
+  }
+  function setPage(next: Page) {
+    if (next !== page && !confirmDiscardDraft()) return;
+    setPageState(next);
+  }
+  function setSelectedDraftId(next: string | null) {
+    if (next !== selectedDraftId && !confirmDiscardDraft()) return;
+    setSelectedDraftIdState(next);
+  }
+  useEffect(() => {
+    window.reach.setUnsavedChanges?.(hasUnsavedDraft ? {message:t("当前草稿有未保存的修改，确定放弃修改并离开吗？"), stay:t("继续编辑"), discard:t("放弃修改并离开")} : null);
+    const beforeUnload = (event: BeforeUnloadEvent) => { if (dirtyRef.current) { event.preventDefault(); event.returnValue = ""; } };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [hasUnsavedDraft, language]);
   const lockedGroups = new Set(drafts.filter(d => publishingIds.includes(d.id) || d.browserPublish?.state === "running").map(d => d.copyGroupId).filter(Boolean));
   const draftLocked = (draft: Draft) => publishingIds.includes(draft.id) || draft.browserPublish?.state === "running" || Boolean(draft.copyGroupId && lockedGroups.has(draft.copyGroupId));
   const detailBusy = busy || Boolean(selectedDraft && draftLocked(selectedDraft));
@@ -193,7 +226,6 @@ function App() {
     if (folderFilter && (folderFilter === "ungrouped" ? !ungroupedCount : !folders.some(([folder]) => folder === folderFilter))) setFolderFilter("");
   }, [folders, ungroupedCount, folderFilter]);
 
-  useEffect(()=>{setDraftAccount(selectedDraft?.accountId || (selectedDraft ? defaultAccountId(selectedDraft.platform) : ""));},[selectedDraft?.id, selectedDraft?.accountId]);
 
   async function refresh() {
     const [nextImages, nextDrafts, nextSettings, nextBrowserSettings, nextAccounts] = await Promise.all([
@@ -216,7 +248,7 @@ function App() {
       const next = old.filter(id => queueDrafts.some(draft => draft.id === id && canDeleteDraft(draft)));
       return next.length === old.length ? old : next;
     });
-    if (selectedDraftId && !queueDrafts.some(draft => draft.id === selectedDraftId)) setSelectedDraftId(null);
+    if (selectedDraftId && !queueDrafts.some(draft => draft.id === selectedDraftId)) setSelectedDraftIdState(null);
   }, [queueDrafts, selectedDraftId]);
 
   useEffect(() => {
@@ -251,7 +283,8 @@ function App() {
     return () => { off(); offProgress(); offBatch(); };
   }, []);
 
-  useEffect(() => {
+  function restoreDraftEditor() {
+    setLoadedDraftId(selectedDraft?.id || null);
     if (!selectedDraft) {
       setCaption("");
       setCaptionHtml(undefined);
@@ -260,6 +293,7 @@ function App() {
       setPublishedUrl("");
       return;
     }
+    setDraftAccount(selectedDraft.accountId || defaultAccountId(selectedDraft.platform));
     setDraftImageIds([...selectedDraft.imageIds]);
     setCaption(selectedDraft.caption);
     setCaptionHtml(selectedDraft.captionHtml);
@@ -268,10 +302,10 @@ function App() {
     setAltText(selectedDraft.altText);
     setBoardName(selectedDraft.boardName || "");
     setTikTokPrivacy(selectedDraft.tiktokPrivacy || "self_only");
-    const time = (selectedDraft.publishAt || selectedDraft.xScheduledAt) ? new Date((selectedDraft.publishAt || selectedDraft.xScheduledAt)!) : null;
-    setXScheduleAt(time ? new Date(time.getTime() - time.getTimezoneOffset()*60000).toISOString().slice(0,16) : "");
+    setXScheduleAt(localScheduleInput(selectedDraft));
     setPublishedUrl(selectedDraft.publishedUrl || "");
-  }, [selectedDraftId, selectedDraft?.updatedAt, selectedDraft?.captionMode]);
+  }
+  useEffect(restoreDraftEditor, [selectedDraftId, selectedDraft?.updatedAt, selectedDraft?.captionMode, selectedDraft?.accountId]);
 
   async function runBusy(label: string, task: () => Promise<void>) {
     setBusy(true);
@@ -395,7 +429,7 @@ function App() {
     void runBusy(t("正在批量删除草稿…"), async () => {
       const count = await window.reach.deleteDrafts(ids);
       setCheckedDrafts(old => old.filter(id => !ids.includes(id)));
-      setSelectedDraftId(old => old && ids.includes(old) ? null : old);
+      setSelectedDraftIdState(old => old && ids.includes(old) ? null : old);
       setNotice(t("已删除 {0} 条草稿。", [count]));
     });
   };
@@ -489,6 +523,7 @@ function App() {
         <div className="content">
           <FirstPublishGuide ready={workspaceReady} accounts={accounts} images={images} drafts={drafts} viewingHistory={page==="history"} openRequest={guideOpenRequest} disabled={busy||publishing} onNavigate={navigateGuide}/>
           {notice && <div className="notice"><CircleHelp size={16}/><span>{translateMessage(notice)}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
+          {settings.backendSessionExpired && !settings.backendLoggedIn && <div className="notice" role="status"><CircleHelp size={16}/><span>{t("AI 账户登录已过期，请重新登录。")}</span><button className="text-button" onClick={() => { setPage("settings"); setGuideAnchor({selector:"#backend-user"}); }}>{t("重新登录 AI 账户")}</button></div>}
           {busy && <div className="busy-bar"><Loader2 className="spin" size={15}/>{translateMessage(busyText)}</div>}
           {publishing && <div className="busy-bar" role="status"><Loader2 className="spin" size={15}/><span>{t("{0} 已提交的内容需到平台核对。", [cancellingPublish ? t("正在停止发布并关闭发布窗口…") : t("正在后台发布 {0} 条草稿，当前批次及关联文案暂时锁定。", [publishingIds.length])])}</span><button className="button danger small" disabled={cancellingPublish} onClick={async () => {
             setCancellingPublish(true);
@@ -669,8 +704,9 @@ function App() {
                     <>
                       <div className="detail-heading">
                         <div><div className="eyebrow">{t("平台草稿")}</div><h2>{PLATFORM_META[selectedDraft.platform].label}</h2><p>{t("{0} 项素材 · {1}", [selectedDraft.imageIds.length, STATUS_LABEL[selectedDraft.status]])}</p></div>
-                        <button className="icon-button danger" disabled={detailBusy || !canDeleteDraft(selectedDraft)} title={t("删除草稿")} onClick={() => void runBusy(t("正在删除草稿…"), async () => { await window.reach.deleteDraft(selectedDraft.id); setCheckedDrafts((old) => old.filter((id) => id !== selectedDraft.id)); setSelectedDraftId(null); })}><Trash2 size={17}/></button>
+                        <button className="icon-button danger" disabled={detailBusy || !canDeleteDraft(selectedDraft)} title={t("删除草稿")} onClick={() => void runBusy(t("正在删除草稿…"), async () => { await window.reach.deleteDraft(selectedDraft.id); setCheckedDrafts((old) => old.filter((id) => id !== selectedDraft.id)); setSelectedDraftIdState(null); })}><Trash2 size={17}/></button>
                       </div>
+                      {hasUnsavedDraft && <p className="draft-unsaved" role="status">{t("有未保存的修改")}</p>}
                       <PublishPreview key={selectedDraft.id} draft={{...selectedDraft,title,caption,hashtags:hashtags.split(/\s+/).filter(Boolean),altText}} images={images} accountName={accountLabel(accounts.find(a=>a.id===draftAccount))} order={draftImageIds} onOrder={setDraftImageIds} disabled={detailBusy||!canEditCopy(selectedDraft)||selectedDraft.status==="local_scheduled"}/>
                       <div className="field"><label htmlFor="draft-account">{t("发布账号")}</label><select id="draft-account" value={draftAccount} disabled={detailBusy || !canEditCopy(selectedDraft) || selectedDraft.status === "local_scheduled"} onChange={e=>setDraftAccount(e.target.value)}>{accounts.filter(a=>a.platform===selectedDraft.platform).map(a=><option key={a.id} value={a.id}>{accountLabel(a)}</option>)}</select><p className="muted">{t("更换账号后请保存修改。本地定时任务需先取消定时。")}</p></div>
                       {selectedDraft.browserPublish && <div className="published-box"><strong>{STATUS_LABEL[selectedDraft.browserPublish.state]}</strong><button className="text-button" onClick={() => { setLogDraftId(selectedDraft.id); setPage("logs"); }}>{t("查看该任务日志")}</button><p className="muted">{translateMessage(selectedDraft.browserPublish.message)}</p>

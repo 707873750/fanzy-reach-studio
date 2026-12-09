@@ -47,6 +47,8 @@ npm run dist:mac
 
 ## GitHub Actions
 
+运行前，在仓库 **Settings → Secrets and variables → Actions → Variables** 设置 `MAIN_VITE_BACKEND_URL`，值为已部署 AI 后端的 HTTPS 根地址（不含路径、查询参数或账号密码）。此地址会编译进应用，不应包含密钥。工作流在安装依赖前校验，缺失或指向本机时直接失败，避免给试用者生成无法连接 AI 的安装包。本地开发仍支持本机 Demo；此检查不会向配置的地址发起请求，也不代表后端已通过可用性验证。
+
 已提供 `.github/workflows/desktop-build.yml`，手动运行 **Desktop installers**。三个独立任务构建 Windows x64、Mac arm64、Mac x64。流程执行单元测试、内置组件测试和本地 Chrome 登录配置交接测试，再上传安装包到当前运行的 Artifacts；不会创建 Release 或自动发布。
 
 默认 `signed=false`：Windows 不配置证书时输出未签名包；Mac 使用 ad-hoc 签名且不公证，仅用于内部验证，不能当作面向普通用户的正式发行版。上传工作流到 GitHub 后才能运行；本地修改本身不会触发远端构建。

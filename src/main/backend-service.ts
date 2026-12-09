@@ -26,13 +26,14 @@ function normalizeUrl(value: unknown) {
 }
 function token() {
   const encrypted = getStore().settings.backendTokenEncrypted;
-  if (!encrypted) throw new Error('请先登录，登录后才可使用 AI 功能。');
+  if (!encrypted) throw new Error(getStore().settings.backendSessionExpired ? 'AI 账户登录已过期，请重新登录。' : '请先登录，登录后才可使用 AI 功能。');
   if (!safeStorage.isEncryptionAvailable()) throw new Error('系统安全存储不可用，请重新登录。');
   try { return safeStorage.decryptString(Buffer.from(encrypted, 'base64')); }
   catch { throw new Error('登录凭证无法读取，请重新登录。'); }
 }
 async function request(endpoint: string, options: { body?: unknown; url?: string; anonymous?: boolean; image?: boolean; timeout?: number } = {}) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const session = getStore().settings.backendTokenEncrypted;
   if (!options.anonymous) headers.Authorization = `Bearer ${token()}`;
   let response: Response;
   try {
@@ -41,6 +42,16 @@ async function request(endpoint: string, options: { body?: unknown; url?: string
       body: options.body === undefined ? undefined : JSON.stringify(options.body), redirect: 'error', signal: AbortSignal.timeout(options.timeout ?? 55_000)
     });
   } catch { throw new Error('无法连接 AI 后端。请检查服务是否启动；已提交生图任务请继续查询。'); }
+  // Handle expired sessions even when a proxy returns an empty or HTML response.
+  if (response.status === 401 && !options.anonymous) {
+    await response.body?.cancel().catch(() => {});
+    if (session === getStore().settings.backendTokenEncrypted) {
+      delete getStore().settings.backendTokenEncrypted;
+      getStore().settings.backendSessionExpired = true;
+      await persistStore();
+    }
+    throw new BackendError('AI 账户登录已过期，请重新登录。', 401);
+  }
   const limit = options.image ? 20 * 1024 * 1024 : 256 * 1024;
   if (!response.body) throw new Error('后端返回空响应，请重试。');
   const reader = response.body.getReader(); const chunks: Uint8Array[] = []; let length = 0;
@@ -56,7 +67,6 @@ async function request(endpoint: string, options: { body?: unknown; url?: string
   let data: any;
   try { data = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('后端返回格式不正确，请检查地址。'); }
   if (!response.ok) {
-    if (response.status === 401 && !options.anonymous) { delete getStore().settings.backendTokenEncrypted; await persistStore(); }
     throw new BackendError(typeof data.error === 'string' ? data.error.slice(0, 500) : '后端请求失败。', response.status);
   }
   return data;
@@ -90,6 +100,7 @@ async function authenticateBackend(username: unknown, password: unknown, registe
   getStore().settings.backendUrl = origin;
   getStore().settings.backendUserId = result.account.user.id;
   getStore().settings.backendTokenEncrypted = encrypted;
+  delete getStore().settings.backendSessionExpired;
   if (!getStore().settings.backendPendingTask && result.account?.activeTaskId) getStore().settings.backendPendingTask = { id: result.account.activeTaskId };
   await persistStore();
   return getSettings();
@@ -99,15 +110,30 @@ export const backendRegister = (username: unknown, password: unknown) => authent
 export async function backendLogout() {
   if (busy) throw new Error('请等待当前生图操作结束。');
   try { if (getStore().settings.backendTokenEncrypted) await request('/api/logout', { body: {} }); }
-  finally { delete getStore().settings.backendTokenEncrypted; preview = undefined; await persistStore(); }
+  finally { delete getStore().settings.backendTokenEncrypted; delete getStore().settings.backendSessionExpired; preview = undefined; await persistStore(); }
   return getSettings();
 }
-export async function backendAccount(): Promise<BackendAccount> {
-  const result = await request('/api/me');
-  if (!getStore().settings.backendPendingTask && result.activeTaskId) {
-    getStore().settings.backendPendingTask = { id: result.activeTaskId }; await persistStore();
-  }
-  return result;
+let accountRequest: { session: string; promise: Promise<BackendAccount | null> } | undefined;
+export async function backendAccount(): Promise<BackendAccount | null> {
+  const session = getStore().settings.backendTokenEncrypted;
+  if (!session) return null;
+  if (accountRequest?.session === session) return accountRequest.promise;
+  const pending = {session, promise: Promise.resolve<BackendAccount | null>(null)};
+  pending.promise = (async () => {
+    try {
+      const result = await request('/api/me');
+      if (getStore().settings.backendTokenEncrypted !== session) return null;
+      if (!getStore().settings.backendPendingTask && result.activeTaskId) {
+        getStore().settings.backendPendingTask = { id: result.activeTaskId }; await persistStore();
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof BackendError && error.status === 401) return null;
+      throw error;
+    } finally { if (accountRequest === pending) accountRequest = undefined; }
+  })();
+  accountRequest = pending;
+  return pending.promise;
 }
 export async function backendCheckin(): Promise<BackendAccount> { return request('/api/checkin', { body: {} }); }
 export function getGeneratedImage() {
