@@ -14,6 +14,9 @@ if(process.argv.includes('--main-smoke')) {
       for(let i=0;i<200;i++){win=BrowserWindow.getAllWindows()[0];if(win&&!win.webContents.isLoading()&&await win.webContents.executeJavaScript(`!!window.reach&&!!document.querySelector('.image-card')`).catch(()=>false))break;await new Promise(r=>setTimeout(r,50));}
       assert.ok(win);
       const api=code=>win.webContents.executeJavaScript(code,true);
+      assert.equal(await api(`!!document.querySelector('vite-error-overlay')`),false,'renderer must load without a Vite error overlay');
+      assert.ok(await api(`(async()=>{const image=document.querySelector('.brand-mark');await image.decode();return image.naturalWidth;})()`)>0,'app logo must load in both development and production');
+      assert.equal((await net.fetch(await api(`document.querySelector('link[rel="icon"]').href`))).status,200,'favicon must resolve');
       assert.equal((await api(`window.reach.getDesktopSettings()`)).closeToTray,true);
       assert.equal((await net.fetch('fanzy-media://thumbnail/fixture')).status,200);
       assert.equal((await net.fetch('fanzy-media://thumbnail/missing')).status,404);
@@ -24,7 +27,7 @@ if(process.argv.includes('--main-smoke')) {
       assert.ok(fs.readdirSync(path.join(root,'backups')).some(n=>n.endsWith('.json')));
       await api(`window.reach.saveDesktopSettings({closeToTray:false,openAtLogin:false})`);
       assert.equal((await api(`window.reach.getDesktopSettings()`)).closeToTray,false);
-      console.log('PASS: real main/preload/renderer, thumbnail protocol and cache path, invalid routes, close-to-tray, resume hook, automatic snapshot, persisted preferences');
+      console.log('PASS: real main/preload/renderer, app logo and favicon, thumbnail protocol and cache path, invalid routes, close-to-tray, resume hook, automatic snapshot, persisted preferences');
       app.exit(0);
     }catch(error){console.error(error);app.exit(1);}
   })();

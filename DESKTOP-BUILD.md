@@ -4,6 +4,8 @@
 
 ## 本地构建
 
+应用窗口、托盘和安装包使用 `build-resources/` 下的图标。无水印原图为 `icon-source.png`；`npm run dev` 和 `npm run build` 会先自动生成 `icon.png`、`icon.ico` 和 `icon.icns`，也可单独运行 `npm run build:icons`。替换图标后，请将原图、生成文件和生成脚本一起提交。
+
 使用 Node 22、Python 3.12 和 Google Chrome。每个平台、架构单独构建，Node 和 Python 必须与目标架构一致。不能把 Windows `.venv` 或 `node_modules` 复制到 Mac。
 
 Windows PowerShell：
@@ -98,7 +100,7 @@ Python 测试命令请使用安装过依赖的解释器。内置组件冒烟测�
 
 正式交付前在无 Node / Python 的干净系统验证安装、启动、导入图片与缩略图、Chrome 登录及重启后的会话恢复、退出清理、升级后的素材与草稿保留。Mac 需验证允许钥匙串访问和拒绝访问时的提示。只有经过授权才用真实账号验证发布。
 
-当前开发环境只能执行 Windows 验证；Mac 安装包、签名、公证和真实设备验收不能由 Windows 本地测试替代。默认仍使用 Electron 图标，可在准备品牌图标后配置 Windows `.ico` 和 Mac `.icns`。
+当前开发环境只能执行 Windows 验证；Mac 安装包、签名、公证和真实设备验收不能由 Windows 本地测试替代。已配置品牌图标，包括 Windows `.ico` 和 Mac `.icns`。
 
 2026-11-20 本地已生成未签名 Windows x64 安装包，验证了最终包内发布组件（无系统 Python PATH）、桌面程序启动/预加载 IPC/隔离存储、Windows DPAPI、模拟 Mac 加密与关闭逻辑，以及本地 Chrome 配置交接。尚未在干净虚拟机执行安装/卸载，也未执行远端 Mac CI 或配置签名证书。
 

@@ -1,4 +1,5 @@
 import { navigateTabs } from "./tab-navigation";
+import appIcon from "../../../build-resources/icon.png";
 import FirstPublishGuide, { type GuideStep } from "./FirstPublishGuide";
 import PublishChecks, { PublishResults, selectionIssues } from "./PublishChecks";
 import ImageEditor from "./ImageEditor";
@@ -473,7 +474,7 @@ function App() {
       {editingImage&&<ImageEditor key={editingImage.id} image={editingImage} images={images} onClose={()=>setEditingImage(undefined)} onSaved={async image=>{await refresh();setSelectedImages([image.id]);setEditingImage(undefined);setNotice(t("已保存编辑副本，原图保持不变。"));}}/>}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Aperture size={21}/></div>
+          <img className="brand-mark" src={appIcon} alt="" />
           <div><strong>FANZY REACH</strong><span>{t("工作室")}</span></div>
         </div>
         <div className="workspace-label">{t("工作空间")}</div>

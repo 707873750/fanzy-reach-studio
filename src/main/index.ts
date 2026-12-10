@@ -24,6 +24,7 @@ import { initLogs, log, getLogs, flushLogs, errorDetail } from "./run-logger";
 import { getPlatformDefaults, savePlatformDefaults } from "./platform-settings";
 import { startPerformanceMonitor } from "./performance-monitor";
 import { installUnsavedChangesGuard } from "./unsaved-changes";
+import { getAppIcon } from "./app-icon";
 let stopPerformanceMonitor: (()=>void) | undefined;
 let confirmDiscardOnExit: (()=>boolean) | undefined;
 
@@ -290,6 +291,7 @@ function checkScheduledDrafts() {
     if (Notification.isSupported()) {
       const notification = new Notification({
         title: "Fanzy Reach Studio",
+        icon: getAppIcon(),
         body: `${draft.platform} 草稿已到提醒时间，请手动提交。`
       });
       notification.on("click", () => mainWindow?.show());
@@ -308,6 +310,8 @@ function createWindow() {
     {label:"窗口", submenu:[{label:"最小化",role:"minimize"},{label:"关闭",role:"close"}]}
   ]));
   mainWindow = new BrowserWindow({
+    icon: getAppIcon(),
+    autoHideMenuBar: true,
     width: 1440,
     height: 920,
     minWidth: 1080,
@@ -349,6 +353,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   if (!primaryInstance) return;
+  if (process.platform === "darwin") app.dock?.setIcon(getAppIcon());
   await initLogs();
   try {await initStore();} catch(error) {
     const available=await backups.listBackups();

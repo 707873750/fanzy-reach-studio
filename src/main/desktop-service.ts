@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, nativeImage, Tray, powerMonitor } from "electron";
+import { app, BrowserWindow, Menu, Tray, powerMonitor } from "electron";
+import { getAppIcon } from "./app-icon";
 import { getStore, persistStore } from "./store";
 import type { DesktopSettings } from "../shared/types";
 let tray:Tray|undefined;
@@ -14,10 +15,7 @@ export async function saveDesktopSettings(value:Pick<DesktopSettings,"closeToTra
   getStore().settings.closeToTray=value.closeToTray;await persistStore();return getDesktopSettings();
 }
 export function installDesktop(show:()=>void,checkSchedules:()=>void) {
-  // A small in-memory BGRA icon works in both packaged and development builds.
-  const pixels=Buffer.alloc(32*32*4);
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++) { const i=(y*32+x)*4;pixels[i]=232;pixels[i+1]=100;pixels[i+2]=121;pixels[i+3]=(x>3&&x<28&&y>3&&y<28)?255:0; }
-  tray=new Tray(nativeImage.createFromBitmap(pixels,{width:32,height:32}));
+  tray=new Tray(getAppIcon().resize({width:process.platform === "darwin" ? 22 : 32,height:process.platform === "darwin" ? 22 : 32}));
   tray.setToolTip("Fanzy Reach Studio · 后台定时发布");
   tray.setContextMenu(Menu.buildFromTemplate([{label:"打开 Fanzy Reach Studio",click:show},{type:"separator"},{label:"退出（停止本地定时）",click:()=>app.quit()}]));
   tray.on("click",show);
