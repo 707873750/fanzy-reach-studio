@@ -30,9 +30,12 @@ import LocalSchedules from "./LocalSchedules";
 import ContentStudio from "./ContentStudio";
 import CaptionTools from "./CaptionTools";
 import CaptionEditor from "./CaptionEditor";
+import VirtualGrid from "./VirtualGrid";
+import DesktopSettings from "./DesktopSettings";
+import Operations from "./Operations";
 import { cleanCaption, plainHtml } from "./rich-caption";
 
-type Page = "studio" | "library" | "queue" | "schedules" | "history" | "settings" | "logs";
+type Page = "studio" | "library" | "queue" | "schedules" | "history" | "settings" | "logs" | "operations";
 
 const PLATFORM_META: Record<Platform, { label: string; url: string; icon: typeof Instagram; color: string }> = {
   facebook: { label: "Facebook", url: "https://www.facebook.com/", icon: Facebook, color: "#1877F2" },
@@ -489,6 +492,7 @@ function App() {
         <button className={`nav-item ${page === "settings" ? "active" : ""}`} onClick={() => setPage("settings")}>
           <Settings size={17}/> {t("设置与账号")}</button>
         <button className={`nav-item ${page === "logs" ? "active" : ""}`} onClick={() => { setLogDraftId(""); setPage("logs"); }}><ListChecks size={17}/> {t("运行日志")}</button>
+        <button className={`nav-item ${page === "operations" ? "active" : ""}`} onClick={() => setPage("operations")}><LayoutDashboard size={17}/>{t("发布运营")}</button>
         <nav className="platform-shortcuts" aria-label={t("平台快捷入口")}>
           <div className="workspace-label">{t("平台快捷入口")}</div>
           <p>{t("使用已登录的平台账号查看发布结果。")}</p>
@@ -512,7 +516,7 @@ function App() {
 
       <main className="main">
         <header className="topbar">
-          <div className="breadcrumbs">{t("工作空间")}<span>/</span> {page === "studio" ? t("内容工作台") : page === "library" ? t("素材库") : page === "queue" ? t("发布队列") : page === "schedules" ? t("本地定时任务") : page === "history" ? t("发布记录") : page === "logs" ? t("运行日志") : t("设置")}</div>
+          <div className="breadcrumbs">{t("工作空间")}<span>/</span> {page === "operations" ? t("发布运营") : page === "studio" ? t("内容工作台") : page === "library" ? t("素材库") : page === "queue" ? t("发布队列") : page === "schedules" ? t("本地定时任务") : page === "history" ? t("发布记录") : page === "logs" ? t("运行日志") : t("设置")}</div>
           <div className="top-actions">
             <button className="text-button guide-reopen" disabled={!workspaceReady} onClick={()=>{setGuideOpenRequest(value=>value+1);setGuideAnchor({selector:".first-publish-guide"});}}><CircleHelp size={15}/>{t("首次发布")}</button>
             <LanguageSelect />
@@ -535,6 +539,7 @@ function App() {
             finally { setCancellingPublish(false); }
           }}>{cancellingPublish ? t("正在停止…") : t("停止本次发布")}</button></div>}
 
+          {page === "operations" && <Operations drafts={drafts} accounts={accounts} busy={busy||publishing} onOpen={openTask} onLogs={id=>{setLogDraftId(id);setPage("logs");}}/>}
           {page === "studio" && <ContentStudio onOpenDraft={id=>{const draft=drafts.find(d=>d.id===id);if(draft)openTask(draft);}} accounts={accounts} images={images} drafts={drafts} refresh={async()=>{setImages(await window.reach.listImages());setDrafts(await window.reach.listDrafts());}}/>}
           {page === "logs" && <RunLogs draftId={logDraftId}/> }
           {page === "schedules" && <LocalSchedules accounts={accounts} tasks={localSchedules} missedSchedulePolicy={browserSettings.missedSchedulePolicy} images={images} platforms={PLATFORM_META} busy={busy} isLocked={draftLocked}
@@ -596,24 +601,22 @@ function App() {
                   {selectedImages.some(id => !filteredImages.some(image => image.id === id)) && <span className="muted">{t("包含 {0} 张当前筛选结果外的素材", [selectedImages.filter(id => !filteredImages.some(image => image.id === id)).length])}</span>}
                 </div>
                 {pendingImageDeleteIds && <div className="delete-confirm" role="group" aria-label={t("确认删除素材")}>
-                  <p>{t("确定删除选中的 {0} 项素材？将删除素材库中的素材副本及缩略图，无法恢复，导入前的原文件不受影响。发布记录会保留；仍被未完成草稿使用的图片会跳过。", [pendingImageDeleteIds.length])}</p>
+                  <p>{t("确定将选中的 {0} 项素材移入回收站？未完成草稿正在使用的素材会跳过。", [pendingImageDeleteIds.length])}</p>
                   <ul className="delete-file-list">{pendingImageDeleteIds.map(id => <li key={id}>{images.find(image => image.id === id)?.fileName || id}</li>)}</ul>
                   <div className="heading-actions"><button className="button danger small" disabled={busy} onClick={deleteSelectedImages}>{t("确认删除素材")}</button><button className="button secondary small" disabled={busy} onClick={() => setPendingImageDeleteIds(null)}>{t("取消")}</button></div>
                 </div>}
                 {images.length === 0 ? (
                   <div className="empty-state"><div className="empty-icon"><Upload size={25}/></div><h3>{t("素材库暂无素材")}</h3><p>{t("导入文件夹或选择图片、视频开始使用。")}</p><button className="button primary" onClick={importFolder}><FolderOpen size={16}/> {t("选择素材文件夹")}</button></div>
                 ) : filteredImages.length === 0 ? <div className="empty-mini">{t("没有匹配的素材，请调整文件夹筛选或搜索内容。")}</div> : (
-                  <div className="image-grid">
-                    {filteredImages.map((image) => (
+                  <VirtualGrid items={filteredImages} render={image => (
                       <button key={image.id} className={`image-card ${selectedImages.includes(image.id) ? "selected" : ""}`} disabled={busy} aria-pressed={selectedImages.includes(image.id)} onClick={() => toggleImage(image.id)}>
                         <div className="image-thumb">
-                          {image.thumbnailDataUrl ? <img src={image.thumbnailDataUrl} alt={image.fileName}/> : <FileImage/>}
+                          {image.thumbnailDataUrl ? <img loading="lazy" decoding="async" src={image.thumbnailDataUrl} alt={image.fileName}/> : <FileImage/>}
                           <span className="select-indicator">{selectedImages.includes(image.id) ? <Check size={14}/> : ""}</span>
                         </div>
                         <div className="image-meta"><strong title={image.fileName}>{image.fileName}</strong><span>{isVideo(image) ? t("视频 · {0} 秒 · ", [Math.round(image.video?.duration || 0)]) : ""}{image.width} × {image.height}</span></div>
                       </button>
-                    ))}
-                  </div>
+                    )}/>
                 )}
               </section>
 
@@ -684,7 +687,7 @@ function App() {
                     <button className="button danger" disabled={busy || !canDeleteSelection} onClick={() => setPendingDeleteIds(selectedDrafts.map(d => d.id))}><Trash2 size={15}/> {t("批量删除（{0}）", [selectedDrafts.length])}</button>
                   </div>
                   {pendingDeleteIds && <div className="delete-confirm" role="group" aria-label={t("确认批量删除草稿")}>
-                    <p>{t("确定删除这 {0} 条草稿？删除后无法恢复，素材库中的图片会保留。", [pendingDeleteIds.length])}</p>
+                    <p>{t("确定将这 {0} 条草稿移入回收站？素材会保留，恢复后需重新安排定时。", [pendingDeleteIds.length])}</p>
                     <div className="heading-actions"><button className="button danger small" disabled={busy || !canDeleteSelection} onClick={deleteSelectedDrafts}>{t("确认删除")}</button><button className="button secondary small" disabled={busy} onClick={() => setPendingDeleteIds(null)}>{t("取消")}</button></div>
                   </div>}
                   {queueDrafts.length === 0 ? <div className="empty-mini">{t("暂无草稿。已完成的任务可在「发布记录」中查看。")}</div> :
@@ -808,6 +811,7 @@ function App() {
                 <p className="muted">{t("登录账户后即可使用图片理解，无需填写 API 密钥。")}</p>
                 <div className="key-status"><span className={`status-dot ${settings.backendLoggedIn ? "published" : "draft"}`}/>{settings.backendLoggedIn ? t("已登录，可生成 AI 文案") : t("请先登录下方账户，也可以手动创建和编辑文案。")}</div>
               </section>
+              <DesktopSettings disabled={busy||publishing} refresh={refresh}/>
               <Accounts accounts={accounts} busy={browserBusy} run={runBusy} platforms={PLATFORM_META}/>
               <ImageGenerationSettings busy={busy} settings={settings} setSettings={setSettings} runBusy={runBusy}/>
               <PlatformSettings/>

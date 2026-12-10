@@ -19,6 +19,7 @@ from tiktok_confirmation import TikTokConfirmation
 from bluesky_confirmation import BlueskyConfirmation
 from facebook_confirmation import FacebookConfirmation
 from submission_links import SubmissionLinks
+from account_check import inspect_account
 
 ADAPTER_PATH = Path(__file__).with_name('page_adapter.js')
 X_COMPOSER_PATH = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent)) / 'extension' / 'x-composer.js'
@@ -518,6 +519,8 @@ async def main():
                         continue
                     elif action == 'login':
                         result = await publisher.login(request)
+                    elif action == 'check_account':
+                        result = await inspect_account(publisher, request)
                     elif action == 'close_login':
                         result = await publisher.close_login(request)
                     elif action == 'publish':

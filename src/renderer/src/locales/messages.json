@@ -2960,5 +2960,215 @@
     "Preferences cannot be saved right now. Guide progress will last only for this session.",
     "設定を保存できません。進捗は今回の起動中のみ保持されます。",
     "지금은 설정을 저장할 수 없습니다. 안내 진행 상황은 이번 실행 중에만 유지됩니다."
+  ],
+  "后台运行与数据保护": [
+    "Background & data protection",
+    "バックグラウンドとデータ保護",
+    "백그라운드 및 데이터 보호"
+  ],
+  "关闭窗口后留在托盘，继续本地定时": [
+    "Keep running in the tray when closing the window",
+    "ウィンドウを閉じてもトレイで予約を実行",
+    "창을 닫아도 트레이에서 예약 실행"
+  ],
+  "开机启动（安装版）": [
+    "Launch at login (installed app)",
+    "ログイン時に起動（インストール版）",
+    "로그인 시 시작 (설치 버전)"
+  ],
+  "电脑休眠或应用退出期间不会发布；唤醒后按错过任务策略处理。托盘菜单可完全退出。": [
+    "No publishing while asleep or after quitting. Missed-task rules apply on wake. Quit from the tray menu.",
+    "スリープ中や終了後は公開しません。復帰時は遅延タスクの設定に従います。トレイから終了できます。",
+    "절전 또는 앱 종료 중에는 게시하지 않습니다. 복귀 시 지연 작업 정책을 적용합니다. 트레이에서 종료할 수 있습니다."
+  ],
+  "备份与恢复": [
+    "Backup & recovery",
+    "バックアップと復元",
+    "백업 및 복원"
+  ],
+  "自动保留最近 7 份本地索引备份，写入间隔至少一小时。完整备份包含素材、草稿和风格，不含登录凭证。": [
+    "Keep 7 local index snapshots, at least one hour apart. Full backups include media, drafts and styles, without login credentials.",
+    "ローカル索引を1時間以上の間隔で7件保存。完全バックアップには素材、下書き、スタイルを含み、認証情報は含みません。",
+    "로컬 인덱스를 최소 한 시간 간격으로 7개 보관합니다. 전체 백업에는 미디어, 초안, 스타일이 포함되며 로그인 정보는 제외됩니다."
+  ],
+  "导出完整备份": [
+    "Export full backup",
+    "完全バックアップを書き出す",
+    "전체 백업 내보내기"
+  ],
+  "导入完整备份": [
+    "Import full backup",
+    "完全バックアップを読み込む",
+    "전체 백업 가져오기"
+  ],
+  "备份已保存：{0}": [
+    "Backup saved: {0}",
+    "保存先：{0}",
+    "백업 저장됨: {0}"
+  ],
+  "已恢复副本，请重新登录账号并检查草稿。": [
+    "Copies restored. Sign in to the restored accounts and review drafts.",
+    "コピーを復元しました。アカウントに再ログインし、下書きを確認してください。",
+    "사본이 복원되었습니다. 계정에 다시 로그인하고 초안을 확인하세요."
+  ],
+  "恢复会保留当前数据，并创建副本；恢复的未完成任务不会自动发布。本地索引恢复依赖原素材文件。": [
+    "Recovery keeps current data and creates copies. Unfinished tasks will not publish automatically. Index recovery needs the original library files.",
+    "現在のデータを保持してコピーを作成します。未完了タスクは自動公開されません。索引の復元には元の素材ファイルが必要です。",
+    "현재 데이터를 유지하고 사본을 만듭니다. 미완료 작업은 자동 게시되지 않습니다. 인덱스 복원에는 원본 라이브러리 파일이 필요합니다."
+  ],
+  "{0} 项素材 · {1} 条草稿": [
+    "{0} media items · {1} drafts",
+    "素材 {0} 件 · 下書き {1} 件",
+    "미디어 {0}개 · 초안 {1}개"
+  ],
+  "恢复副本": [
+    "Restore copies",
+    "コピーを復元",
+    "사본 복원"
+  ],
+  "回收站": [
+    "Trash",
+    "ゴミ箱",
+    "휴지통"
+  ],
+  "删除的素材与记录保留在本机，可恢复。恢复定时任务后需重新安排。": [
+    "Deleted media and records stay locally and can be restored. Restored scheduled tasks need a new schedule.",
+    "削除した素材と記録はローカルで復元できます。予約タスクは復元後に再設定してください。",
+    "삭제된 미디어와 기록은 로컬에 보관되며 복원할 수 있습니다. 예약 작업은 복원 후 다시 예약해야 합니다."
+  ],
+  "恢复": [
+    "Restore",
+    "復元",
+    "복원"
+  ],
+  "已恢复": [
+    "Restored",
+    "復元しました",
+    "복원됨"
+  ],
+  "回收站为空": [
+    "Trash is empty",
+    "ゴミ箱は空です",
+    "휴지통이 비어 있습니다"
+  ],
+  "发布运营": [
+    "Publishing operations",
+    "公開管理",
+    "게시 운영"
+  ],
+  "异常任务中心": [
+    "Tasks needing attention",
+    "要対応タスク",
+    "확인이 필요한 작업"
+  ],
+  "发布复盘": [
+    "Publishing review",
+    "公開の振り返り",
+    "게시 성과 검토"
+  ],
+  "按话题标签筛选": [
+    "Filter by hashtag",
+    "ハッシュタグで絞り込み",
+    "해시태그로 필터"
+  ],
+  "起始日期": [
+    "From date",
+    "開始日",
+    "시작일"
+  ],
+  "待核对任务请先到平台确认结果，再打开任务处理；此处不会自动重发。": [
+    "Check uncertain results on the platform before opening the task. No automatic retries here.",
+    "結果不明のタスクはプラットフォームで確認してから処理してください。自動再送はしません。",
+    "결과가 불확실한 작업은 플랫폼에서 확인한 후 처리하세요. 자동 재전송하지 않습니다."
+  ],
+  "没有需要处理的任务": [
+    "No tasks need attention",
+    "対応が必要なタスクはありません",
+    "확인이 필요한 작업이 없습니다"
+  ],
+  "按保留任务的最近状态统计，日期按记录更新时间筛选；不代表逐次尝试成功率。平台排程与未执行任务不计入成功率。": [
+    "Counts reflect retained tasks and their latest state, filtered by update date, not individual attempts. Platform schedules and unattempted tasks are excluded from the success rate.",
+    "保存中タスクの最新状態を更新日で集計します。試行ごとの成功率ではありません。予約と未実行タスクは成功率に含めません。",
+    "보관된 작업의 최신 상태를 수정일로 집계하며 시도별 성공률이 아닙니다. 플랫폼 예약과 미실행 작업은 성공률에서 제외됩니다."
+  ],
+  "成功率": [
+    "Success rate",
+    "成功率",
+    "성공률"
+  ],
+  "失败原因": [
+    "Failure reasons",
+    "失敗の理由",
+    "실패 원인"
+  ],
+  "报表已导出": [
+    "Report exported",
+    "レポートを書き出しました",
+    "보고서를 내보냈습니다"
+  ],
+  "导出全部记录 CSV": [
+    "Export all records as CSV",
+    "全記録をCSVで書き出す",
+    "전체 기록 CSV 내보내기"
+  ],
+  "滚动浏览素材": [
+    "Scroll through media",
+    "素材をスクロール",
+    "미디어 스크롤"
+  ],
+  "检查账号状态": [
+    "Check account status",
+    "アカウント状態を確認",
+    "계정 상태 확인"
+  ],
+  "正在检查账号…": [
+    "Checking account…",
+    "アカウントを確認中…",
+    "계정 확인 중…"
+  ],
+  "检测到登录状态": [
+    "Login detected",
+    "ログインを検出",
+    "로그인 감지됨"
+  ],
+  "需要登录或验证": [
+    "Login or verification needed",
+    "ログインまたは認証が必要",
+    "로그인 또는 인증 필요"
+  ],
+  "状态待核对": [
+    "Status unconfirmed",
+    "状態は未確認",
+    "상태 미확인"
+  ],
+  "检测到的身份：{0}": [
+    "Detected identity: {0}",
+    "検出したアカウント：{0}",
+    "감지된 계정: {0}"
+  ],
+  "下一次执行：{0}": [
+    "Next run: {0}",
+    "次の実行：{0}",
+    "다음 실행: {0}"
+  ],
+  "暂无可自动执行的任务": [
+    "No tasks ready for automatic execution",
+    "自動実行できるタスクはありません",
+    "자동 실행할 작업이 없습니다"
+  ],
+  "确定将这 {0} 条发布记录移入回收站？平台上的帖子和排程不受影响。": [
+    "Move these {0} publishing records to Trash? Platform posts and schedules are unaffected.",
+    "公開記録 {0} 件をゴミ箱に移しますか？プラットフォームの投稿と予約には影響しません。",
+    "게시 기록 {0}개를 휴지통으로 이동할까요? 플랫폼 게시물과 예약에는 영향이 없습니다."
+  ],
+  "确定将选中的 {0} 项素材移入回收站？未完成草稿正在使用的素材会跳过。": [
+    "Move {0} media items to Trash? Items used by unfinished drafts will be skipped.",
+    "素材 {0} 件をゴミ箱に移しますか？未完了の下書きで使用中の素材はスキップします。",
+    "미디어 {0}개를 휴지통으로 이동할까요? 미완료 초안에서 사용하는 미디어는 건너뜁니다."
+  ],
+  "确定将这 {0} 条草稿移入回收站？素材会保留，恢复后需重新安排定时。": [
+    "Move {0} drafts to Trash? Media is kept; restored tasks need rescheduling.",
+    "下書き {0} 件をゴミ箱に移しますか？素材は保持され、復元後に再予約が必要です。",
+    "초안 {0}개를 휴지통으로 이동할까요? 미디어는 보관되며 복원 후 다시 예약해야 합니다."
   ]
 }

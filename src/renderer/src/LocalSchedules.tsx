@@ -24,6 +24,7 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const deletable = tasks.filter(task => canDeleteDraft(task) && !isLocked(task));
   const selected = deletable.filter(task => checkedIds.includes(task.id));
+  const next=tasks.filter(task=>!task.browserPublish&&task.publishAt&&Number.isFinite(Date.parse(task.publishAt))).sort((a,b)=>Date.parse(a.publishAt!)-Date.parse(b.publishAt!))[0];
   useEffect(() => {
     setCheckedIds(old => {
       const next = old.filter(id => tasks.some(task => task.id === id));
@@ -37,6 +38,7 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
     </section>
     <div className="schedule-box local-schedule-help">
       <strong><CalendarClock size={16}/>{t("请保持电脑唤醒和程序运行。")}</strong>
+      <p>{next?t("下一次执行：{0}",[formatDate(next.publishAt!)]):t("暂无可自动执行的任务")}</p>
       <p>{t(missedSchedulePolicy === "catch_up" ? "恢复后自动补发" : "迟到超过 15 分钟暂停，等待处理（推荐）")} · {t("执行失败不会自动重试，请查看发布队列。")}</p>
       <p>{t("删除任务会同时删除对应草稿，且不再自动发布；素材库内容保留。仅取消定时可保留草稿。")}</p>
     </div>

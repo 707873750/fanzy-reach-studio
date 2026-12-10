@@ -3,7 +3,6 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createReadStream } from "node:fs";
 import sharp from "sharp";
-import { setTimeout as delay } from "node:timers/promises";
 import { getAppPaths, getStore, persistStore, type StoredImage } from "./store";
 import { isPublishRecord } from "../shared/draft-lifecycle";
 
@@ -14,22 +13,6 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 // AI previews and publish exports. Release their handles when processing ends
 // so Windows can delete the library files immediately afterwards.
 sharp.cache(false);
-
-async function removeImageFile(filePath: string) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await fs.rm(filePath, { force: true });
-      return;
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code !== "EBUSY" && code !== "EPERM" && code !== "EACCES") throw error;
-      if (attempt >= 3) {
-        throw new Error("图片文件仍被占用或没有删除权限。请等待发布或图片处理结束，关闭相关预览窗口后重试；若仍失败，请完全退出并重新打开应用。", { cause: error });
-      }
-      await delay(150 * (attempt + 1));
-    }
-  }
-}
 
 async function sha256(filePath: string) {
   const hash = crypto.createHash("sha256");
@@ -131,17 +114,11 @@ export async function importFiles(filePaths: string[], sourceFolder?: string) {
 
 export async function listImages() {
   const images = getStore().images;
-  return Promise.all(images.map(async (image) => {
-    let thumbnailDataUrl: string | undefined;
-    try {
-      const bytes = await fs.readFile(image.thumbnailPath);
-      thumbnailDataUrl = `data:image/webp;base64,${bytes.toString("base64")}`;
-    } catch {
-      thumbnailDataUrl = undefined;
-    }
+  return images.map(image => {
+    const thumbnailDataUrl = `fanzy-media://thumbnail/${encodeURIComponent(image.id)}`;
     const { originalPath: _originalPath, thumbnailPath: _thumbnailPath, ...safe } = image;
     return { ...safe, thumbnailDataUrl };
-  }));
+  });
 }
 
 export async function deleteImage(imageId: string) {
@@ -151,10 +128,12 @@ export async function deleteImage(imageId: string) {
   if (store.drafts.some((draft) => draft.imageIds.includes(imageId) && !isPublishRecord(draft))) {
     throw new Error("图片仍被未完成的草稿使用，请先删除或完成相关草稿；发布记录不会阻止删除素材。");
   }
-  // Keep the thumbnail intact if the original is still locked. force:true
-  // also allows retrying after the original was removed but thumbnail failed.
-  await removeImageFile(image.originalPath);
-  await removeImageFile(image.thumbnailPath);
+  // Keep files in place until a future explicit trash cleanup. This also keeps
+  // rolling metadata snapshots recoverable and avoids Windows file locks.
+  store.trash ??= {images:[],drafts:[]};
+  const previousImages=store.images,previousTrash=store.trash.images;
+  store.trash.images=[...previousTrash];
+  store.trash.images.push({...image,deletedAt:new Date().toISOString()});
   store.images = store.images.filter((item) => item.id !== imageId);
-  await persistStore();
+  try {await persistStore();} catch(error) {store.images=previousImages;store.trash.images=previousTrash;throw error;}
 }

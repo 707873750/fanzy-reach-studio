@@ -73,6 +73,21 @@ button { cursor: pointer; }
 .local-card span { margin-top: 4px; color: #898b99; font-size: 10px; line-height: 1.4; }
 .version { padding: 18px 7px 0; color: #646675; font-size: 9px; letter-spacing: 1px; }
 .main { flex: 1; min-width: 0; }
+.virtual-grid { height:560px; overflow:auto; overflow-anchor:none; }
+.virtual-grid-items .image-card { min-width:0; height:226px; }
+.virtual-grid-items .image-thumb { height:180px; aspect-ratio:auto; }
+.virtual-grid-items .image-meta { height:46px; }
+.maintenance-panel fieldset { border:0;padding:0;min-width:0; }
+.maintenance-panel label {display:block;margin:12px 0;}
+.maintenance-row {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #343542;overflow-wrap:anywhere;}
+.maintenance-row small {display:block;color:#999bad;}
+.maintenance-row p {font-size:12px;margin:6px 0;}
+.trash-list,.exception-list {max-height:400px;overflow:auto;}
+.operations-panel {padding:24px;margin-bottom:24px;}
+.report-filters {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:center;}
+.report-filters input,.report-filters select {padding:8px;border:1px solid #55586a;border-radius:6px;background:#20212a;color:inherit;}
+.account-health {border-top:1px solid #343542;padding-top:8px;}
+.account-health p {font-size:12px;}
 .topbar { height: 68px; border-bottom: 1px solid #252630; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
 .breadcrumbs { color: #858796; font-size: 12px; }
 .breadcrumbs span { padding: 0 8px; color: #4d4f5c; }
@@ -334,3 +349,8 @@ button { cursor: pointer; }
 .result-totals { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
 .result-totals > span { padding:9px 14px; border:1px solid #484058; border-radius:9px; background:#282233; font-size:12px; }
 .result-totals strong { color:#d4bfff; margin-left:8px; }
+
+.image-grid.virtual-grid-items {max-height:none;overflow:visible;padding:0;gap:14px;scrollbar-gutter:auto;}
+
+.operations-panel .stats-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+@media(max-width:1150px){.operations-panel .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

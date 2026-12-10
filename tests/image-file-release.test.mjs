@@ -32,12 +32,13 @@ try {
     // Exercise another file-backed Sharp pipeline, as used by AI previews.
     await sharp(image.originalPath).resize(16, 16).jpeg().toBuffer();
     await sandbox.exports.deleteImage(image.id);
-    await assert.rejects(fs.access(image.originalPath), { code: 'ENOENT' });
-    await assert.rejects(fs.access(image.thumbnailPath), { code: 'ENOENT' });
+    await fs.access(image.originalPath);
+    await fs.access(image.thumbnailPath);
+    assert.ok(data.trash.images.some(i => i.id === image.id));
     await fs.access(source);
   }
   assert.equal(data.images.length, 0);
-  console.log('PASS: eight real WebP imports, processing and immediate deletion; sources preserved');
+  console.log('PASS: eight real WebP imports, processing and recycling; originals and thumbnails preserved');
 } finally {
   await fs.rm(root, { recursive: true, force: true });
 }

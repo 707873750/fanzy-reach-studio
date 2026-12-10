@@ -1,6 +1,9 @@
 import type { GenerateImageRequest, GeneratedImagePreview, EditImageUpload } from "./image-generation";
 export type Platform = "instagram" | "x" | "pinterest" | "tiktok" | "bluesky" | "facebook";
-export interface PlatformAccount { id: string; platform: Platform; name: string; legacy?: boolean; sessionSavedAt?: string; deletedAt?: string; }
+export interface AccountCheck { state: "available" | "login_required" | "unknown"; checkedAt: string; message: string; identity?: string; }
+export interface DesktopSettings { closeToTray: boolean; openAtLogin: boolean; loginSupported: boolean; }
+export interface BackupInfo { id: string; createdAt: string; images: number; drafts: number; }
+export interface PlatformAccount { id: string; platform: Platform; name: string; legacy?: boolean; sessionSavedAt?: string; deletedAt?: string; check?: AccountCheck; }
 export interface PlatformDefaults {
   imagesPerDraft: number;
   tiktokPrivacy?: "public" | "self_only";
@@ -103,6 +106,15 @@ export interface CreateDraftResult {
 
 export interface ContentStyle { name: string; language: string; tone: string; audience: string; brand: string; forbidden: string; }
 export interface ReachApi {
+  checkAccount: (id: string) => Promise<AccountCheck>;
+  getDesktopSettings: () => Promise<DesktopSettings>;
+  saveDesktopSettings: (value: Pick<DesktopSettings, "closeToTray" | "openAtLogin">) => Promise<DesktopSettings>;
+  listBackups: () => Promise<BackupInfo[]>;
+  exportBackup: () => Promise<string | null>;
+  restoreBackup: (id?: string) => Promise<boolean>;
+  listTrash: () => Promise<{id:string; kind:"image"|"draft"; name:string; deletedAt:string}[]>;
+  restoreTrash: (id: string, kind: "image" | "draft") => Promise<void>;
+  exportReport: () => Promise<boolean>;
   setUnsavedChanges: (warning: UnsavedChangesWarning | null) => void;
   previewImageEdit: (id: string, options: import("./image-edit").ImageEditOptions) => Promise<import("./image-edit").ImagePreview>;
   saveImageEdit: (id: string, options: import("./image-edit").ImageEditOptions) => Promise<ImageAsset>;

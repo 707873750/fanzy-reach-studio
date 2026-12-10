@@ -1,7 +1,7 @@
 import { dialog, ipcMain, type BrowserWindow } from 'electron';
 import type { UnsavedChangesWarning } from '../shared/types';
 
-export function installUnsavedChangesGuard(window: BrowserWindow) {
+export function installUnsavedChangesGuard(window: BrowserWindow, hiding = () => false) {
   let warning: UnsavedChangesWarning | null = null;
   let approved = false;
   const receive = (event: Electron.IpcMainEvent, value: unknown) => {
@@ -22,7 +22,7 @@ export function installUnsavedChangesGuard(window: BrowserWindow) {
     return discard;
   };
   ipcMain.on('drafts:unsaved-changes', receive);
-  window.on('close', event => { if (!confirm()) event.preventDefault(); });
+  window.on('close', event => { if (!hiding() && !confirm()) event.preventDefault(); });
   window.webContents.on('will-prevent-unload', event => { if (confirm(true)) event.preventDefault(); });
   window.on('closed', () => ipcMain.removeListener('drafts:unsaved-changes', receive));
   return confirm;

@@ -56,7 +56,7 @@ export default function PublishHistory({ accounts = [], records, images, platfor
       <div><div className="eyebrow">{t("内容发布")}</div><h1>{t("发布记录")}</h1><p>{t("查看已发布和平台已确认排程的任务，共 {0} 条记录。", [records.length])}</p></div>
     </section>
     {pendingIds && <div className="delete-confirm" role="group" aria-label={t("确认删除发布记录")}>
-      <p>{t("确定删除这 {0} 条本地发布记录？删除后无法恢复。平台上的帖子和排程、素材库图片及运行日志会保留；取消平台排程请前往对应平台操作。", [pendingIds.length])}</p>
+      <p>{t("确定将这 {0} 条发布记录移入回收站？平台上的帖子和排程不受影响。", [pendingIds.length])}</p>
       <div className="heading-actions"><button className="button danger small" disabled={busy || !canConfirm} onClick={confirmDelete}>{t("确认删除记录")}</button><button className="button secondary small" disabled={busy} onClick={() => setPendingIds(null)}>{t("取消")}</button></div>
     </div>}
     {!selected ? <section className="panel empty-state"><div className="empty-icon"><CheckCircle2/></div><h3>{t("暂无发布记录")}</h3><p>{t("发布成功或确认平台排程后，任务会自动移到这里。")}</p></section> : <div className="queue-layout">

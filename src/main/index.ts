@@ -1,7 +1,12 @@
 import { previewImageEdit, saveImageEdit, previewPublishImage } from "./image-editor";
 import { listAccounts, addAccount, renameAccount, deleteAccount } from "./accounts";
 import { canEditCopy } from "../shared/draft-copy";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, Notification, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, Notification, shell, protocol, net } from "electron";
+import { pathToFileURL } from "node:url";
+import { getDesktopSettings, saveDesktopSettings, installDesktop, shouldHideToTray, showDesktopWindow } from "./desktop-service";
+import * as backups from "./backup-service";
+import * as reports from "./report-service";
+import { checkAccount, isBrowserBusy } from "./browser-publisher";
 import path from "node:path";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
@@ -24,7 +29,10 @@ let confirmDiscardOnExit: (()=>boolean) | undefined;
 
 const primaryInstance = app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
-app.on("second-instance", () => mainWindow?.show());
+app.on("second-instance", () => showDesktopWindow(mainWindow));
+protocol.registerSchemesAsPrivileged([{scheme:"fanzy-media",privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
+let maintenance = false;
+let activeOperations = 0;
 
 let mainWindow: BrowserWindow | null = null;
 let reminderTimer: NodeJS.Timeout | null = null;
@@ -48,6 +56,10 @@ async function walkImages(folder: string, depth = 0): Promise<string[]> {
 function registerIpc() {
   const handle = (channel: string, listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any) => {
     ipcMain.handle(channel, async (event, ...args) => {
+      const exclusive=["backup:export","backup:restore","trash:restore"].includes(channel);
+      if(maintenance || (exclusive && (activeOperations>0 || isBrowserBusy()))) throw new Error("请等待当前操作完成后再备份或恢复");
+      if(exclusive)maintenance=true;
+      activeOperations++;
       const quiet = ["logs:list", "logs:renderer-error", "browser:settings", "images:list", "drafts:list", "settings:get", "clipboard:copy"].includes(channel);
       if (!quiet) void log({ source: "app", level: "info", step: channel, message: "开始操作：" + channel });
       try {
@@ -59,9 +71,33 @@ function registerIpc() {
         if (channel !== "logs:list") void log({ source: "app", level: "error", step: channel, message: "操作失败：" + channel, detail: errorDetail(error) });
         throw error;
       }
+      finally {activeOperations--;if(exclusive)maintenance=false;}
     });
   };
   handle("logs:list", () => getLogs());
+  handle("desktop:get",()=>getDesktopSettings());
+  handle("desktop:save",(_e,value)=>saveDesktopSettings(value));
+  handle("accounts:check",(_e,id)=>checkAccount(id));
+  handle("backup:list",()=>backups.listBackups());
+  handle("backup:export",async()=>{
+    const result=await dialog.showOpenDialog({title:"选择完整备份的保存文件夹",properties:["openDirectory","createDirectory"]});
+    return result.canceled?null:backups.exportBackup(result.filePaths[0]);
+  });
+  handle("backup:restore",async(_e,id?:string)=>{
+    let source:string;
+    if(id!==undefined){if(typeof id!=="string"||!/^\d+\.json$/.test(id))throw new Error("无效的备份编号");source=path.join(getAppPaths().base,"backups",id);}
+    else {const result=await dialog.showOpenDialog({title:"选择完整备份的 manifest.json",properties:["openFile"],filters:[{name:"备份索引",extensions:["json"]}]});if(result.canceled)return false;source=result.filePaths[0];}
+    const backup=await backups.inspectBackup(source,id!==undefined);
+    const confirmation=await dialog.showMessageBox({type:"question",message:`校验通过：${backup.data.images.length} 项素材、${backup.data.drafts.length} 条草稿。恢复为副本？`,detail:"保留当前数据。恢复的账号需重新登录，未完成任务恢复为草稿，不会自动发布。",buttons:["取消","恢复副本"],defaultId:0,cancelId:0});
+    if(confirmation.response!==1)return false;
+    await backups.restoreBackup(backup);return true;
+  });
+  handle("trash:list",()=>backups.listTrash());
+  handle("trash:restore",(_e,id,kind)=>backups.restoreTrash(id,kind));
+  handle("report:export",async()=>{
+    const result=await dialog.showSaveDialog({defaultPath:"Fanzy-publishing-report.csv",filters:[{name:"CSV",extensions:["csv"]}]});
+    if(result.canceled||!result.filePath)return false;await fs.writeFile(result.filePath,reports.exportReport(),"utf8");return true;
+  });
   handle("logs:renderer-error", (_event, message, detail) => log({ source: "app", level: "error", step: "renderer.error", message: String(message).slice(0, 2000), detail: typeof detail === "string" ? detail.slice(0, 6000) : undefined }));
   handle("logs:folder", async () => {
     const snapshot = await getLogs();
@@ -239,6 +275,7 @@ function registerIpc() {
 }
 
 function checkScheduledDrafts() {
+  if(maintenance)return;
   void runDueScheduledDrafts();
   const now = Date.now();
   const due = getStore().drafts.filter((draft) =>
@@ -286,7 +323,8 @@ function createWindow() {
     }
   });
 
-  confirmDiscardOnExit = installUnsavedChangesGuard(mainWindow);
+  mainWindow.on("close",event=>{if(!closing&&shouldHideToTray()){event.preventDefault();mainWindow?.hide();}});
+  confirmDiscardOnExit = installUnsavedChangesGuard(mainWindow,()=>!closing&&shouldHideToTray());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
@@ -312,18 +350,38 @@ function createWindow() {
 app.whenReady().then(async () => {
   if (!primaryInstance) return;
   await initLogs();
-  await initStore();
+  try {await initStore();} catch(error) {
+    const available=await backups.listBackups();
+    const result=await dialog.showMessageBox({type:"error",message:"本地数据无法读取",detail:"可以从索引备份恢复。原文件会保留，恢复后的未完成任务需要先核对平台结果。\n"+String(error),buttons:["退出",...available.map(b=>b.createdAt)],defaultId:0,cancelId:0});
+    if(!result.response){app.exit(1);return;}
+    await backups.recoverCorruptStore(available[result.response-1].id);await initStore();
+  }
+  protocol.handle("fanzy-media",async request=>{
+    const url=new URL(request.url);
+    if(url.hostname!=="thumbnail")return new Response(null,{status:404});
+    const asset=findImage(decodeURIComponent(url.pathname.slice(1)));
+    if(!asset)return new Response(null,{status:404});
+    const root=await fs.realpath(getAppPaths().thumbnails);
+    try {
+      const file=await fs.realpath(asset.thumbnailPath),relative=path.relative(root,file);
+      if(!relative||relative.startsWith("..")||path.isAbsolute(relative))return new Response(null,{status:403});
+      const response=await net.fetch(pathToFileURL(file).href);
+      return new Response(response.body,{status:response.status,headers:{"Content-Type":"image/webp","Cache-Control":"private, max-age=86400"}});
+    } catch {return new Response(null,{status:404});}
+  });
   await recoverPublishing();
   registerIpc();
   stopPerformanceMonitor = startPerformanceMonitor();
   createWindow();
+  installDesktop(()=>{if(!mainWindow)createWindow();showDesktopWindow(mainWindow);},checkScheduledDrafts);
   checkScheduledDrafts();
   reminderTimer = setInterval(checkScheduledDrafts, 30_000);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    showDesktopWindow(mainWindow);
   });
-});
+}).catch(error=>{dialog.showErrorBox("Fanzy Reach Studio 启动失败",String(error));app.exit(1);});
 
 let closing = false;
 app.on("before-quit", event => {

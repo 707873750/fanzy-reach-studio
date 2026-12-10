@@ -39,7 +39,7 @@ console.log('PASS: shared/independent captions, mode round-trips, persistence, l
 let data={images:Array.from({length:5},(_,i)=>({id:String(i)})),drafts:[],settings:{}};
 let persisted;
 const store={getStore:()=>data,findDraft:id=>data.drafts.find(d=>d.id===id),platformBatchSize:p=>p==='instagram'?10:p==='x'?4:1,
-  persistStore:async()=>{persisted=JSON.stringify(data);},updateDraftRecord:(id,patch)=>Object.assign(store.findDraft(id),patch)};
+  recycleDrafts:ids=>{data.trash??={images:[],drafts:[]};data.trash.drafts.push(...data.drafts.filter(d=>ids.has(d.id)).map(d=>({...d,deletedAt:new Date().toISOString()})));},persistStore:async()=>{persisted=JSON.stringify(data);},updateDraftRecord:(id,patch)=>Object.assign(store.findDraft(id),patch)};
 const serviceSource=await fs.readFile('src/main/draft-service.ts','utf8');
 const serviceCompiled=ts.transpileModule(serviceSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
 const nativeRequire=createRequire(import.meta.url);

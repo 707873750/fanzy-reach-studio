@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { clipboard, shell } from "electron";
-import { getAppPaths, getStore, findDraft, findImage, persistStore, updateDraftRecord } from "./store";
+import { getAppPaths, getStore, findDraft, findImage, persistStore, updateDraftRecord, recycleDrafts } from "./store";
 import type { CopyOptions, Draft, DraftPatch, Platform } from "../shared/types";
 import { applyCaptionPatch, canEditCopy } from "../shared/draft-copy";
 import { readPlatformDefaults } from "../shared/platform-defaults";
@@ -156,8 +156,10 @@ export async function deleteDrafts(draftIds: string[]) {
     if (!draft) throw new Error("部分草稿已不存在，请刷新后重试");
     if (!canDeleteDraft(draft)) throw new Error("已发布、已排程、正在发布或结果待确认的任务不能删除，请刷新并核对结果");
   }
+  const before=store.drafts,trashBefore=store.trash?.drafts.slice()||[];
+  recycleDrafts(ids);
   store.drafts = store.drafts.filter((draft) => !ids.has(draft.id));
-  await persistStore();
+  try {await persistStore();}catch(error){store.drafts=before;store.trash!.drafts=trashBefore;throw error;}
   return ids.size;
 }
 
@@ -184,8 +186,10 @@ export async function deletePublishRecords(recordIds: string[]) {
     if (!record) throw new Error("部分发布记录已不存在，请刷新后重试");
     if (!canDeletePublishRecord(record)) throw new Error("只能删除已发布或平台已确认排程的记录，请等待发布完成并核对结果");
   }
+  const before=store.drafts,trashBefore=store.trash?.drafts.slice()||[];
+  recycleDrafts(ids);
   store.drafts = store.drafts.filter(record => !ids.has(record.id));
-  await persistStore();
+  try {await persistStore();}catch(error){store.drafts=before;store.trash!.drafts=trashBefore;throw error;}
   return ids.size;
 }
 

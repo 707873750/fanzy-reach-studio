@@ -4,6 +4,15 @@ import type { PlatformDefaults, PlatformDefaultsMap } from "../shared/types";
 import type { BrowserSettings, CopyOptions, DraftPatch, Draft, ImageAsset, ImportResult, Platform, SettingsView, RunLog, LogSnapshot } from "../shared/types";
 
 const api = {
+  checkAccount: (id:string) => ipcRenderer.invoke("accounts:check",id),
+  getDesktopSettings: () => ipcRenderer.invoke("desktop:get"),
+  saveDesktopSettings: (value:Pick<import('../shared/types').DesktopSettings,"closeToTray"|"openAtLogin">) => ipcRenderer.invoke("desktop:save",value),
+  listBackups: () => ipcRenderer.invoke("backup:list"),
+  exportBackup: () => ipcRenderer.invoke("backup:export"),
+  restoreBackup: (id?:string) => ipcRenderer.invoke("backup:restore",id),
+  listTrash: () => ipcRenderer.invoke("trash:list"),
+  restoreTrash: (id:string,kind:"image"|"draft") => ipcRenderer.invoke("trash:restore",id,kind),
+  exportReport: () => ipcRenderer.invoke("report:export"),
   setUnsavedChanges: (warning: import('../shared/types').UnsavedChangesWarning | null) => ipcRenderer.send('drafts:unsaved-changes', warning),
   previewImageEdit: (id: string, options: import("../shared/image-edit").ImageEditOptions) => ipcRenderer.invoke("images:edit-preview",id,options),
   saveImageEdit: (id: string, options: import("../shared/image-edit").ImageEditOptions) => ipcRenderer.invoke("images:edit-save",id,options),

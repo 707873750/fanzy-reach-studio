@@ -6,7 +6,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { findDraft, getAppPaths, getStore, persistStore, updateDraftRecord } from "./store";
 import { prepareDraft } from "./draft-service";
-import type { BrowserSettings, Draft, Platform } from "../shared/types";
+import type { AccountCheck, BrowserSettings, Draft, Platform } from "../shared/types";
 import { postUrl } from "../shared/post-url";
 import { publishIssues, shouldHoldSchedule } from "../shared/publish-checks";
 
@@ -14,7 +14,7 @@ import { log, errorDetail } from "./run-logger";
 import { setPerformancePublishing } from "./performance-monitor";
 import { publisherCommand, macSessionKey } from "./publisher-runtime";
 
-type Result = { sessionSaved?: boolean; state: "opened" | "succeeded" | "needs_attention" | "uncertain" | "local_scheduled"; message?: string; url?: string };
+type Result = { check?: Omit<AccountCheck,"checkedAt">; sessionSaved?: boolean; state: "opened" | "succeeded" | "needs_attention" | "uncertain" | "local_scheduled"; message?: string; url?: string };
 let busy = false;
 const locked = new Set<string>();
 let activeBatch: { cancelled: boolean; platforms: Set<Platform>; done: Promise<void>; finish: () => void; shutdown?: Promise<unknown> } | undefined;
@@ -41,6 +41,19 @@ export function assertNotPublishing(id: string) {
 }
 
 export function getPublishBatch(): string[] { return activeBatch ? [...locked] : []; }
+export function isBrowserBusy() {return busy || checkingSchedules;}
+export async function checkAccount(id:string) {
+  const account=getStore().accounts?.find(a=>a.id===id&&!a.deletedAt);
+  if(!account)throw new Error("账号不存在");
+  if(busy)throw new Error("请等待当前浏览器操作完成");
+  busy=true;
+  try {
+    const result=await request({action:"check_account",platform:account.platform,accountId:id,...browserOptions()});
+    account.check={...(result.check||{state:"unknown",message:result.message||"无法确认账号状态"}),checkedAt:new Date().toISOString()};
+  } catch(error) {account.check={state:"unknown",message:error instanceof Error?error.message:"检查失败",checkedAt:new Date().toISOString()};}
+  finally {busy=false;}
+  await persistStore();return account.check!;
+}
 function notifyBatch() {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send("publish:batch", getPublishBatch());
 }
@@ -176,6 +189,7 @@ export async function closePlatformBrowser(platform: Platform, accountId?: strin
     if (result.state !== "opened") throw new Error(result.message || "无法关闭登录窗口");
     if (result.sessionSaved) {
       getAccount(platform, accountId).sessionSavedAt = new Date().toISOString();
+      delete getAccount(platform, accountId).check;
       await persistStore();
     }
   } finally { busy = false; }

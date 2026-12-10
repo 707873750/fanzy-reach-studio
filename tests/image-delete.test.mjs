@@ -44,7 +44,8 @@ for (const record of records) {
   reset([record]);
   const historyBefore = JSON.stringify(data.drafts);
   await sandbox.exports.deleteImage('image');
-  assert.deepEqual(removed,[image.originalPath,image.thumbnailPath]);
+  assert.deepEqual(removed,[]);
+  assert.equal(data.trash.images[0].id,'image');
   assert.equal(JSON.parse(saved).images.length,0);
   assert.equal(JSON.stringify(data.drafts),historyBefore,'preserve the complete publishing record');
 }
@@ -56,38 +57,20 @@ for (const state of ['running','uncertain','needs_attention']) {
   assert.equal(saved,null);
 }
 reset([]);
-failure=image.originalPath;
-await assert.rejects(sandbox.exports.deleteImage('image'), /Access denied/);
-assert.equal(data.images.length,1,'failed file removal keeps the library record available for retry');
-assert.equal(saved,null);
-assert.equal(removed.length,0,'a locked original must not lose its thumbnail');
-failure=null;
-await sandbox.exports.deleteImage('image');
-assert.equal(data.images.length,0);
-reset([]);
 await sandbox.exports.deleteImage('missing');
 assert.equal(removed.length,0);
 assert.equal(data.images.length,1);
-for (const code of ['EBUSY','EPERM','EACCES']) {
-  reset([]);
-  lockCode=code; lockAttempts=2;
-  await sandbox.exports.deleteImage('image');
-  assert.equal(data.images.length,0);
-  assert.deepEqual(waits,[150,300]);
-  assert.deepEqual(removed,[image.originalPath,image.thumbnailPath]);
-}
 reset([]);
 lockAttempts=10;
-await assert.rejects(sandbox.exports.deleteImage('image'), /图片文件仍被占用/);
-assert.equal(attempts.length,4,'persistent locks have bounded retries');
-assert.equal(data.images.length,1);
-assert.equal(saved,null);
-assert.equal(removed.length,0);
-reset([]);
-failure=image.thumbnailPath;
-await assert.rejects(sandbox.exports.deleteImage('image'), /Access denied/);
-assert.equal(data.images.length,1);
-failure=null;
 await sandbox.exports.deleteImage('image');
-assert.equal(data.images.length,0,'partial deletions can be retried');
-console.log('PASS: occupied asset protection, library-only file deletion, preserved history, failed removal retry and stale IDs');
+assert.equal(data.images.length,0);
+assert.equal(data.trash.images.length,1);
+assert.equal(attempts.length,0,'recycling does not touch locked media files');
+assert.ok(data.trash.images[0].deletedAt);
+reset([]);
+data.images=Array.from({length:5000},(_,i)=>({...image,id:String(i)}));
+const listed=await sandbox.exports.listImages();
+assert.equal(listed.length,5000);
+assert.equal(listed[0].thumbnailDataUrl,'fanzy-media://thumbnail/0');
+assert.equal(listed[0].originalPath,undefined);
+console.log('PASS: unfinished-draft protection, reversible deletion, history preservation, no locked-file mutation, metadata-only listing for 5000 assets');

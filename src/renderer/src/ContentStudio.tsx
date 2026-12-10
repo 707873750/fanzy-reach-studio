@@ -1,9 +1,10 @@
+import VirtualGrid from "./VirtualGrid";
 import { navigateTabs } from "./tab-navigation";
 import { accountLabel } from "./Accounts";
 import type { PlatformAccount } from "../../shared/types";
 import { defaultAccountId } from "../../shared/accounts";
 import { translateMessage, t, useLanguage, formatDate } from "./i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ContentStyle, Draft, ImageAsset } from "../../shared/types";
 import { canEditCopy } from "../../shared/draft-copy";
 const blank = (): ContentStyle => ({name:t("日常分享"),language:"English",tone:t("自然、第一人称"),audience:t("关注者"),brand:"",forbidden:""});
@@ -19,6 +20,8 @@ export default function ContentStudio({accounts=[],images,drafts,refresh,onOpenD
  const [selected,D]=useState<string[]>([]),[start,A]=useState(""),[interval,N]=useState(1440),[month,H]=useState(new Date()),[week,W]=useState(false),[platform,P]=useState("");
  const run=async(fn:()=>Promise<void>)=>{B(true);try{await fn();await refresh();M("已保存");}catch(e){M(String(e));}finally{B(false);}};
  useEffect(()=>{window.reach.getContentStyles().then(s=>{S(s);if(s[0]){T(s[0]);setTemplateIndex("0");}}).catch(e=>M(String(e)));},[]);
+ const historyByAsset=useMemo(()=>{const map=new Map<string,Draft[]>();for(const draft of [...drafts].filter(d=>d.status==='published').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)))for(const id of draft.imageIds){const list=map.get(id)||[];list.push(draft);map.set(id,list);}return map;},[drafts]);
+ const filteredAssets=useMemo(()=>images.filter(i=>(!favorite||i.favorite)&&`${i.fileName} ${i.tags?.join(' ')}`.toLowerCase().includes(query.toLowerCase())&&(!unused||!(historyByAsset.get(i.id)||[]).some(d=>d.platform===unused))),[images,favorite,query,unused,historyByAsset]);
  const platforms=["instagram","x","pinterest","tiktok","bluesky","facebook"];
  const editable=(d:Draft)=>canEditCopy(d)&&d.status!=="local_scheduled";
  const dayKey=(d:Date)=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -38,7 +41,7 @@ export default function ContentStudio({accounts=[],images,drafts,refresh,onOpenD
  <input placeholder={t('标签 / 主题集合，以逗号分隔')} value={tags} onChange={e=>G(e.target.value)}/>
  <button className="button" disabled={!ids.length} onClick={()=>void run(()=>window.reach.updateAssetMeta(ids,tags.split(/[,，]/).map(t=>t.trim()).filter(Boolean),true))}>{t('保存标签并收藏所选')}</button>
  <button className="button secondary" disabled={!ids.length} onClick={()=>void run(()=>window.reach.updateAssetMeta(ids,tags.split(/[,，]/).map(t=>t.trim()).filter(Boolean),false))}>{t('保存标签并取消收藏')}</button>
- <div className="image-grid">{images.filter(i=>(!favorite||i.favorite)&&`${i.fileName} ${i.tags?.join(' ')}`.toLowerCase().includes(query.toLowerCase())&&(!unused||!drafts.some(d=>d.status==='published'&&d.platform===unused&&d.imageIds.includes(i.id)))).map(i=>{const history=drafts.filter(d=>d.status==='published'&&d.imageIds.includes(i.id)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));return <label className="image-card" key={i.id}><input type="checkbox" checked={ids.includes(i.id)} onChange={e=>I(e.target.checked?[...ids,i.id]:ids.filter(id=>id!==i.id))}/>{i.thumbnailDataUrl&&<img style={{width:'100%',height:100,objectFit:'cover'}} src={i.thumbnailDataUrl}/>}<strong>{i.favorite?'★ ':''}{i.fileName}</strong><p>{i.tags?.join(' · ')}</p><small>{history.length?t("已发布：{0} · 最近 {1}",[[...new Set(history.map(d=>d.platform))].join(", "),formatDate(history[0].updatedAt)]):t("尚未发布")}</small></label>;})}</div></section>
+ <VirtualGrid items={filteredAssets} render={i=>{const history=historyByAsset.get(i.id)||[];return <label className="image-card" key={i.id}><input type="checkbox" checked={ids.includes(i.id)} onChange={e=>I(e.target.checked?[...ids,i.id]:ids.filter(id=>id!==i.id))}/>{i.thumbnailDataUrl&&<img loading="lazy" decoding="async" style={{width:'100%',height:100,objectFit:'cover'}} src={i.thumbnailDataUrl}/>}<strong>{i.favorite?'★ ':''}{i.fileName}</strong><p>{i.tags?.join(' · ')}</p><small>{history.length?t("已发布：{0} · 最近 {1}",[[...new Set(history.map(d=>d.platform))].join(", "),formatDate(history[0].updatedAt)]):t("尚未发布")}</small></label>;}}/></section>
  <section id="studio-panel-calendar" role="tabpanel" aria-labelledby="studio-tab-calendar" hidden={section!=="calendar"} className="panel calendar-panel"><h2>{t('内容日历')}</h2><p>{t("本机时区：{0}。排期仅保存计划，请到发布队列提交；平台已排程和本地待执行任务不可拖动。",[Intl.DateTimeFormat().resolvedOptions().timeZone])}</p>
  <div className="calendar-toolbar"><div className="calendar-navigation"><button className="button secondary small" onClick={()=>{const d=new Date(month);week?d.setDate(d.getDate()-7):d.setMonth(d.getMonth()-1);H(d);}}>{t('上一页')}</button><button className="button secondary small" onClick={()=>{H(new Date());selectDay(new Date());}}>{t('今天')}</button><button className="button secondary small" onClick={()=>{const d=new Date(month);week?d.setDate(d.getDate()+7):d.setMonth(d.getMonth()+1);H(d);}}>{t('下一页')}</button></div><button className="button secondary small" onClick={()=>W(!week)}>{week?t('切换月视图'):t('切换周视图')}</button><strong className="calendar-period">{month.toLocaleDateString(uiLanguage,{year:"numeric",month:"long"})}</strong>
  <select aria-label={t("全部平台")} value={platform} onChange={e=>{P(e.target.value);setAccountFilter("");}}><option value="">{t('全部平台')}</option>{platforms.map(p=><option key={p}>{p}</option>)}</select><select aria-label={t('全部账号')} value={accountFilter} onChange={e=>setAccountFilter(e.target.value)}><option value="">{t('全部账号')}</option>{accounts.filter(a=>!platform||a.platform===platform).map(a=><option key={a.id} value={a.id}>{a.platform} · {accountLabel(a)}</option>)}</select></div>

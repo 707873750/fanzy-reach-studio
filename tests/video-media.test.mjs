@@ -41,7 +41,7 @@ try {
   const asset = data.images[0];
   assert.equal(asset.video.codec,'h264'); assert.equal(asset.video.duration,4);
   assert.equal(asset.width,720); assert.equal(asset.height,1280);
-  assert.ok((await service.listImages())[0].thumbnailDataUrl.startsWith('data:image/webp'));
+  assert.ok((await service.listImages())[0].thumbnailDataUrl.startsWith('fanzy-media://thumbnail/'));
   const platforms = Object.keys(rules.VIDEO_RULES);
   const created = await drafts.createDrafts([asset.id],platforms);
   assert.equal(created.length,6);
@@ -74,7 +74,7 @@ try {
   await service.deleteImage(asset.id);
   assert.equal(saved.images.length,0);
   await fs.access(source);
-  console.log('PASS: real video import, metadata, thumbnail, six-platform exports, limits, mixed grouping and immediate deletion');
+  console.log('PASS: real video import, metadata, thumbnail, six-platform exports, limits, mixed grouping and recycling');
 } finally {
   await fs.rm(root,{recursive:true,force:true});
 }
