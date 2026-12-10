@@ -19,6 +19,7 @@ export interface StoreData {
   settings: {
     closeToTray?: boolean;
     contentStyles?: import("../shared/types").ContentStyle[];
+    contentSeries?: import("../shared/types").ContentSeries[];
     backendUrl?: string;
     backendTokenEncrypted?: string;
     backendSessionExpired?: boolean;

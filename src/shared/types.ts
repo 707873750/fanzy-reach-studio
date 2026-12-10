@@ -55,6 +55,7 @@ export interface ImageAsset {
 }
 
 export interface Draft {
+  seriesId?: string;
   accountId?: string;
   id: string;
   platform: Platform;
@@ -105,7 +106,17 @@ export interface CreateDraftResult {
 }
 
 export interface ContentStyle { name: string; language: string; tone: string; audience: string; brand: string; forbidden: string; }
+export interface SeriesSlot { weekday: number; time: string; }
+export interface ContentSeries { id: string; name: string; slots: SeriesSlot[]; paused: boolean; }
+export type SeriesInput = Pick<ContentSeries, "name" | "slots"> & { id?: string };
+export interface SeriesPlanEntry { draftId: string; publishAt: string; }
+export interface SeriesPlanRequest { seriesId: string; draftIds: string[]; start: string; }
 export interface ReachApi {
+  listContentSeries: () => Promise<ContentSeries[]>;
+  saveContentSeries: (value: SeriesInput) => Promise<ContentSeries>;
+  pauseContentSeries: (id: string, paused: boolean) => Promise<void>;
+  previewSeriesPlan: (input: SeriesPlanRequest) => Promise<SeriesPlanEntry[]>;
+  applySeriesPlan: (input: SeriesPlanRequest, preview: SeriesPlanEntry[], activate: boolean) => Promise<void>;
   checkAccount: (id: string) => Promise<AccountCheck>;
   getDesktopSettings: () => Promise<DesktopSettings>;
   saveDesktopSettings: (value: Pick<DesktopSettings, "closeToTray" | "openAtLogin">) => Promise<DesktopSettings>;

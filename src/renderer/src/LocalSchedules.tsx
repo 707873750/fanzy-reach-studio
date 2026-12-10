@@ -3,7 +3,7 @@ import type { PlatformAccount } from "../../shared/types";
 import { defaultAccountId } from "../../shared/accounts";
 import { useEffect, useState } from "react";
 import { CalendarClock, Trash2 } from "lucide-react";
-import type { Draft, ImageAsset, Platform } from "../../shared/types";
+import type { ContentSeries, Draft, ImageAsset, Platform } from "../../shared/types";
 import { canDeleteDraft } from "../../shared/draft-lifecycle";
 import { translateMessage, formatDate, t, useLanguage } from "./i18n";
 
@@ -22,9 +22,17 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
   useLanguage();
   const accountName=(d:Draft)=>accountLabel(accounts.find(a=>a.id===(d.accountId||defaultAccountId(d.platform))));
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [series, setSeries] = useState<ContentSeries[]>([]);
+  const [seriesError, setSeriesError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    if (tasks.some(task => task.seriesId)) void window.reach.listContentSeries().then(items => {if(alive){setSeries(items);setSeriesError("");}}).catch(error => {if(alive)setSeriesError(String(error));});
+    return () => { alive = false; };
+  }, [tasks]);
+  const paused = (task: Draft) => !!task.seriesId && series.find(s => s.id===task.seriesId)?.paused !== false;
   const deletable = tasks.filter(task => canDeleteDraft(task) && !isLocked(task));
   const selected = deletable.filter(task => checkedIds.includes(task.id));
-  const next=tasks.filter(task=>!task.browserPublish&&task.publishAt&&Number.isFinite(Date.parse(task.publishAt))).sort((a,b)=>Date.parse(a.publishAt!)-Date.parse(b.publishAt!))[0];
+  const next=tasks.filter(task=>!paused(task)&&!task.browserPublish&&task.publishAt&&Number.isFinite(Date.parse(task.publishAt))).sort((a,b)=>Date.parse(a.publishAt!)-Date.parse(b.publishAt!))[0];
   useEffect(() => {
     setCheckedIds(old => {
       const next = old.filter(id => tasks.some(task => task.id === id));
@@ -33,6 +41,7 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
   }, [tasks]);
 
   return <>
+    {seriesError && <p role="alert" className="edit-error">{translateMessage(seriesError)}</p>}
     <section className="page-heading">
       <div><div className="eyebrow">{t("内容发布")}</div><h1>{t("本地定时任务")}</h1><p>{t("共 {0} 条任务，按计划发布时间排序。", [tasks.length])}</p></div>
     </section>
@@ -61,6 +70,7 @@ export default function LocalSchedules({ accounts = [], tasks, images, platforms
             <p className="local-schedule-caption">{task.caption || t("未填写文案")}</p>
             <p className="local-schedule-time"><CalendarClock size={13}/>{time && Number.isFinite(Date.parse(time)) ? formatDate(time) : t("未设置发布时间")} · {t("{0} 项素材", [task.imageIds.length])}</p>
             {task.browserPublish?.state === "needs_attention" && <strong className="schedule-held">{t("已暂停，等待处理")}</strong>}
+            {task.seriesId && <p className="muted">{series.find(s=>s.id===task.seriesId)?.name} · {t(paused(task)?"系列已暂停":"系列已启用")}</p>}
             {locked && <p className="muted">{t("任务正在执行或已锁定，暂不可删除。")}</p>}
             {task.browserPublish?.message && <p className="muted">{translateMessage(task.browserPublish.message)}</p>}
           </div>

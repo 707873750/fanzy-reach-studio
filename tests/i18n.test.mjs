@@ -14,7 +14,7 @@ for(const [key, translations] of Object.entries(messages)) {
     assert.deepEqual(placeholders(text),placeholders(key),key);
   }
 }
-for(const name of ['DesktopSettings','Operations','VirtualGrid','ImageEditor','PublishPreview','PublishChecks','FirstPublishGuide','Accounts','ContentStudio','CaptionTools','App','CaptionEditor','ImageGenerator','PlatformSettings','PublishHistory','LocalSchedules','RunLogs','LanguageSelect']) {
+for(const name of ['ContentSeries','DesktopSettings','Operations','VirtualGrid','ImageEditor','PublishPreview','PublishChecks','FirstPublishGuide','Accounts','ContentStudio','CaptionTools','App','CaptionEditor','ImageGenerator','PlatformSettings','PublishHistory','LocalSchedules','RunLogs','LanguageSelect']) {
   const source=fs.readFileSync(`src/renderer/src/${name}.tsx`,'utf8');
   const ast=ts.createSourceFile(name,source,99,true,ts.ScriptKind.TSX);
   function visit(node) {

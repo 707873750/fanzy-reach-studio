@@ -220,6 +220,17 @@ assert.equal(checks.publishOutcome({...sample,browserPublish:{state:'needs_atten
 assert.equal(checks.shouldHoldSchedule({publishAt:new Date(1000).toISOString()},'ask',901000),false);
 assert.equal(checks.shouldHoldSchedule({publishAt:new Date(1000).toISOString()},'ask',901001),true);
 console.log('PASS: missed schedule grace boundary, hold persistence, explicit catch-up policy, overlapping ticks and preflight validation');
+settings.contentSeries=[{id:'series',paused:true}];
+starts=[];drafts=[{...make('series-task','x'),seriesId:'series',status:'local_scheduled',publishAt:new Date(Date.now()-1000).toISOString()}];
+await api.runDueScheduledDrafts();assert.equal(starts.length,0,'paused series never auto-publishes');
+await assert.rejects(api.publishDrafts(['series-task'],true),/系列已暂停/);
+settings.contentSeries[0].paused=false;
+await api.runDueScheduledDrafts();assert.equal(drafts[0].status,'published','active series uses local execution');
+starts=[];drafts=[{...make('series-plan','x'),seriesId:'series',publishAt:new Date(Date.now()+3600000).toISOString()}];
+await api.publishDrafts(['series-plan']);assert.equal(starts.length,0,'series X plans stay local so pause remains effective');
+assert.equal(drafts[0].status,'local_scheduled');
+settings.contentSeries=[];drafts[0].publishAt=new Date(Date.now()-1000).toISOString();
+await api.runDueScheduledDrafts();assert.equal(starts.length,0,'missing series fails closed');
 await api.stopPublisher();
 assert.ok(spawned.every(child=>child.exitCode!==null));
 console.log('PASS: concurrency, ordering, checkpoint isolation, cancellation before/after submission and preparation, queued tasks stopped, restart after cancellation, login reuse and shutdown');

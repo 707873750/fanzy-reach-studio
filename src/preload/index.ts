@@ -4,6 +4,11 @@ import type { PlatformDefaults, PlatformDefaultsMap } from "../shared/types";
 import type { BrowserSettings, CopyOptions, DraftPatch, Draft, ImageAsset, ImportResult, Platform, SettingsView, RunLog, LogSnapshot } from "../shared/types";
 
 const api = {
+  listContentSeries: () => ipcRenderer.invoke("series:list"),
+  saveContentSeries: (input: import('../shared/types').SeriesInput) => ipcRenderer.invoke("series:save", input),
+  pauseContentSeries: (id: string, paused: boolean) => ipcRenderer.invoke("series:pause", id, paused),
+  previewSeriesPlan: (input: import('../shared/types').SeriesPlanRequest) => ipcRenderer.invoke("series:preview", input),
+  applySeriesPlan: (input: import('../shared/types').SeriesPlanRequest, preview: import('../shared/types').SeriesPlanEntry[], activate: boolean) => ipcRenderer.invoke("series:apply", input, preview, activate),
   checkAccount: (id:string) => ipcRenderer.invoke("accounts:check",id),
   getDesktopSettings: () => ipcRenderer.invoke("desktop:get"),
   saveDesktopSettings: (value:Pick<import('../shared/types').DesktopSettings,"closeToTray"|"openAtLogin">) => ipcRenderer.invoke("desktop:save",value),

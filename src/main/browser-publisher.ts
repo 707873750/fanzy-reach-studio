@@ -201,6 +201,7 @@ export async function publishDrafts(ids: string[], localDue = false) {
   const drafts = [...new Set(ids)].map((id) => {
     const draft = findDraft(id);
     if (!draft) throw new Error("草稿已不存在");
+    if (seriesPaused(draft)) throw new Error("内容系列已暂停，请先恢复系列");
     if (draft.status === "published" || ["running", "uncertain", "succeeded", "scheduled"].includes(draft.browserPublish?.state || "")) throw new Error("重试前请先核对之前的发布结果");
     const time = Date.parse(draft.publishAt || draft.xScheduledAt || "");
     if (localDue && (draft.status !== "local_scheduled" || !Number.isFinite(time) || time > Date.now())) throw new Error("本地任务尚未到期");
@@ -241,7 +242,7 @@ export async function publishDrafts(ids: string[], localDue = false) {
           const issues = publishIssues(draft, getStore().images);
           if (issues.length) throw new Error(issues.map(issue => issue.message).join("；"));
           const publishAt = draft.publishAt || draft.xScheduledAt;
-          if (!localDue && publishAt && ["tiktok", "bluesky", "facebook"].includes(draft.platform)) {
+          if (!localDue && publishAt && (draft.seriesId || ["tiktok", "bluesky", "facebook"].includes(draft.platform))) {
             updateDraftRecord(draft.id, {status:"local_scheduled", publishAt, scheduleMode:"local", browserPublish:undefined});
             await persistStore(); notify(draft); continue;
           }
@@ -332,12 +333,16 @@ export async function recoverPublishing() {
 
 let stopping = false;
 let checkingSchedules = false;
+function seriesPaused(draft: Draft) {
+  // Missing series must not silently release a previously paused queue.
+  return !!draft.seriesId && getStore().settings.contentSeries?.find(s => s.id === draft.seriesId)?.paused !== false;
+}
 export async function runDueScheduledDrafts() {
   if (busy || stopping || checkingSchedules) return;
   checkingSchedules = true;
   try {
     const now = Date.now();
-    const due = getStore().drafts.filter(draft => draft.status === "local_scheduled" && !draft.browserPublish &&
+    const due = getStore().drafts.filter(draft => draft.status === "local_scheduled" && !draft.browserPublish && !seriesPaused(draft) &&
       Number.isFinite(Date.parse(draft.publishAt || "")) && Date.parse(draft.publishAt!) <= now).slice(0,100);
     if (!due.length) return;
     const ready: string[] = [];

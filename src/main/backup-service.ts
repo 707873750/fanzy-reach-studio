@@ -9,11 +9,12 @@ import { isPublishRecord } from "../shared/draft-lifecycle";
 
 const platforms = z.enum(["x","instagram","pinterest","tiktok","bluesky","facebook"]);
 const maybeTime=z.string().nullable().optional();
-const draftSchema = z.object({id:z.string(),platform:platforms,accountId:z.string().optional(),imageIds:z.array(z.string()),title:z.string(),caption:z.string(),hashtags:z.array(z.string()),altText:z.string(),status:z.enum(["draft","ready","scheduled","local_scheduled","prepared","published","reminder_due","platform_scheduled"]),createdAt:z.string(),updatedAt:z.string(),
+const draftSchema = z.object({id:z.string(),seriesId:z.string().optional(),platform:platforms,accountId:z.string().optional(),imageIds:z.array(z.string()),title:z.string(),caption:z.string(),hashtags:z.array(z.string()),altText:z.string(),status:z.enum(["draft","ready","scheduled","local_scheduled","prepared","published","reminder_due","platform_scheduled"]),createdAt:z.string(),updatedAt:z.string(),
   mediaType:z.enum(["image","video"]).optional(),captionHtml:z.string().optional(),sharedCaptionHtml:z.string().optional(),independentCaptionHtml:z.string().optional(),copyGroupId:z.string().optional(),captionMode:z.enum(["shared","independent"]).optional(),sharedCaption:z.string().optional(),independentCaption:z.string().optional(),scheduledAt:maybeTime,publishedUrl:maybeTime,publishAt:maybeTime,xScheduledAt:maybeTime,boardName:z.string().optional(),tiktokPrivacy:z.enum(["public","self_only"]).optional(),scheduleMode:z.enum(["native","local"]).nullable().optional(),
   browserPublish:z.object({state:z.enum(["running","needs_attention","uncertain","succeeded","scheduled"]),message:z.string(),submittedAt:z.string().optional(),notAttempted:z.boolean().optional()}).optional()});
 const imageSchema = z.object({id:z.string(),fileName:z.string(),mimeType:z.string(),width:z.number().nonnegative(),height:z.number().nonnegative(),size:z.number().nonnegative(),sha256:z.string(),createdAt:z.string(),originalPath:z.string(),thumbnailPath:z.string(),tags:z.array(z.string()).optional(),favorite:z.boolean().optional(),sourceFolders:z.array(z.string()).optional(),video:z.object({duration:z.number().nonnegative(),fps:z.number().nonnegative(),codec:z.string(),audioCodec:z.string().optional(),pixelFormat:z.string()}).optional()});
-const dataSchema = z.object({images:z.array(imageSchema),drafts:z.array(draftSchema),accounts:z.array(z.object({id:z.string(),platform:platforms,name:z.string(),deletedAt:z.string().optional()})).optional(),settings:z.object({contentStyles:z.array(z.object({name:z.string(),language:z.string(),tone:z.string(),audience:z.string(),brand:z.string(),forbidden:z.string()})).optional()}).passthrough()});
+const seriesSchema = z.object({id:z.string(),name:z.string().min(1).max(60),paused:z.boolean(),slots:z.array(z.object({weekday:z.number().int().min(0).max(6),time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)})).min(1).max(28)});
+const dataSchema = z.object({images:z.array(imageSchema),drafts:z.array(draftSchema),accounts:z.array(z.object({id:z.string(),platform:platforms,name:z.string(),deletedAt:z.string().optional()})).optional(),settings:z.object({contentSeries:z.array(seriesSchema).optional(),contentStyles:z.array(z.object({name:z.string(),language:z.string(),tone:z.string(),audience:z.string(),brand:z.string(),forbidden:z.string()})).optional()}).passthrough()});
 const fileSchema = z.object({imageId:z.string(),original:z.string(),thumbnail:z.string(),hash:z.string().regex(/^[a-f0-9]{64}$/),thumbnailHash:z.string().regex(/^[a-f0-9]{64}$/)});
 const manifestSchema = z.object({format:z.literal("fanzy-backup-v1"),createdAt:z.string(),data:dataSchema,files:z.array(fileSchema)});
 async function hash(file:string) { const h=crypto.createHash("sha256"); for await(const chunk of createReadStream(file)) h.update(chunk); return h.digest("hex"); }
@@ -35,7 +36,7 @@ export async function listBackups():Promise<BackupInfo[]> {
 export async function exportBackup(parent:string) {
   const store=getStore();
   // Only portable content: no tokens, browser profiles or machine paths.
-  const data=JSON.parse(JSON.stringify({images:store.images,drafts:store.drafts,accounts:store.accounts?.filter(a=>!a.deletedAt),settings:{contentStyles:store.settings.contentStyles}}));
+  const data=JSON.parse(JSON.stringify({images:store.images,drafts:store.drafts,accounts:store.accounts?.filter(a=>!a.deletedAt),settings:{contentStyles:store.settings.contentStyles,contentSeries:store.settings.contentSeries}}));
   const directory=path.join(parent,`Fanzy-backup-${new Date().toISOString().replace(/[:.]/g,"-")}-${crypto.randomUUID().slice(0,8)}`);
   await fs.mkdir(directory,{recursive:false});
   const files:z.infer<typeof fileSchema>[]=[];
@@ -97,6 +98,8 @@ export async function restoreBackup(backup:Awaited<ReturnType<typeof inspectBack
     if(await hash(originalPath)!==source.hash||await hash(thumbnailPath)!==source.thumbnailHash)throw new Error("备份素材在恢复期间发生变化，请重新校验");
     images.push({...asset,id,originalPath,thumbnailPath,sha256:source.hash} as StoredImage);
   } } catch(error) {await Promise.allSettled(copied.map(file=>fs.unlink(file)));throw error;}
+  const seriesIds=new Map<string,string>();
+  const restoredSeries=(backup.data.settings.contentSeries||[]).map(s=>{const id=crypto.randomUUID();seriesIds.set(s.id,id);return {...s,id,paused:true};});
   const groups=new Map<string,string>();
   const drafts=backup.data.drafts.map(raw=>{
     const d={...raw} as unknown as Draft;
@@ -104,13 +107,14 @@ export async function restoreBackup(backup:Awaited<ReturnType<typeof inspectBack
     if(!accounts.has(oldAccount)){const id=crypto.randomUUID();accounts.set(oldAccount,id);newAccounts.push({id,name:`${d.platform} · 恢复`,platform:d.platform});}
     if(d.copyGroupId&&!groups.has(d.copyGroupId))groups.set(d.copyGroupId,crypto.randomUUID());
     const record=d.status==="published"||d.status==="platform_scheduled"||["uncertain","scheduled","succeeded"].includes(d.browserPublish?.state||"");
-    return {...d,id:crypto.randomUUID(),accountId:accounts.get(oldAccount),imageIds:d.imageIds.map(id=>ids.get(id)||`missing-${crypto.randomUUID()}`),copyGroupId:d.copyGroupId?groups.get(d.copyGroupId):undefined,preparedFolder:null,
+    return {...d,id:crypto.randomUUID(),seriesId:d.seriesId?seriesIds.get(d.seriesId):undefined,accountId:accounts.get(oldAccount),imageIds:d.imageIds.map(id=>ids.get(id)||`missing-${crypto.randomUUID()}`),copyGroupId:d.copyGroupId?groups.get(d.copyGroupId):undefined,preparedFolder:null,
       ...(!record?{status:"draft" as const,scheduledAt:null,publishAt:null,xScheduledAt:null,scheduleMode:null,browserPublish:undefined}:{})};
   });
-  const previous={images:store.images,drafts:store.drafts,accounts:store.accounts,styles:store.settings.contentStyles};
+  const previous={images:store.images,drafts:store.drafts,accounts:store.accounts,styles:store.settings.contentStyles,series:store.settings.contentSeries};
   store.images=[...images,...store.images];store.drafts=[...drafts,...store.drafts];store.accounts=[...(store.accounts||[]),...newAccounts];
+  store.settings.contentSeries=[...(store.settings.contentSeries||[]),...restoredSeries];
   store.settings.contentStyles=[...(store.settings.contentStyles||[]),...(backup.data.settings.contentStyles||[])].slice(0,20);
-  try { await persistStore(); } catch(error) {store.images=previous.images;store.drafts=previous.drafts;store.accounts=previous.accounts;store.settings.contentStyles=previous.styles;await Promise.allSettled(copied.map(file=>fs.unlink(file)));throw error;}
+  try { await persistStore(); } catch(error) {store.images=previous.images;store.drafts=previous.drafts;store.accounts=previous.accounts;store.settings.contentStyles=previous.styles;store.settings.contentSeries=previous.series;await Promise.allSettled(copied.map(file=>fs.unlink(file)));throw error;}
 }
 export async function recoverCorruptStore(id:string) {
   if(!/^\d+\.json$/.test(id))throw new Error("无效的备份编号");

@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { getDesktopSettings, saveDesktopSettings, installDesktop, shouldHideToTray, showDesktopWindow } from "./desktop-service";
 import * as backups from "./backup-service";
 import * as reports from "./report-service";
+import * as series from "./series-service";
 import { checkAccount, isBrowserBusy } from "./browser-publisher";
 import path from "node:path";
 import fsSync from "node:fs";
@@ -182,6 +183,11 @@ function registerIpc() {
     return updateDraft(id, patch);
   });
   handle("content:styles", () => getStore().settings.contentStyles || []);
+  handle("series:list", () => series.listContentSeries());
+  handle("series:save", (_event, input) => series.saveContentSeries(input));
+  handle("series:pause", (_event, id, paused) => series.pauseContentSeries(id, paused));
+  handle("series:preview", (_event, input) => series.previewSeriesPlan(input));
+  handle("series:apply", (_event, input, preview, activate) => series.applySeriesPlan(input, preview, activate));
   handle("content:save-styles", async (_event, styles) => {
     if (!Array.isArray(styles) || styles.length > 20 || styles.some(s => !s || ["name","language","tone","audience","brand","forbidden"].some(k => typeof s[k] !== "string" || s[k].length > 1000))) throw new Error("风格字段无效");
     getStore().settings.contentStyles = styles.map(s => ({name:s.name,language:s.language,tone:s.tone,audience:s.audience,brand:s.brand,forbidden:s.forbidden})); await persistStore();

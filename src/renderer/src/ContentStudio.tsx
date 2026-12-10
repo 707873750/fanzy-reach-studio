@@ -1,3 +1,4 @@
+import ContentSeries from "./ContentSeries";
 import VirtualGrid from "./VirtualGrid";
 import { navigateTabs } from "./tab-navigation";
 import { accountLabel } from "./Accounts";
@@ -30,7 +31,8 @@ export default function ContentStudio({accounts=[],images,drafts,refresh,onOpenD
  const dayItems=(day:Date)=>drafts.filter(d=>(!platform||d.platform===platform)&&(!accountFilter||(d.accountId||defaultAccountId(d.platform))===accountFilter)&&dayKey(new Date(taskTime(d)))===dayKey(day)).sort((a,b)=>taskTime(a).localeCompare(taskTime(b)));
  const days=Array.from({length:week?7:42},(_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return d;});
  return <div className="content-studio"><h1>{t('内容工作台')}</h1><p role="status">{translateMessage(message)}</p>
- <div className="studio-tabs" role="tablist" onKeyDown={navigateTabs} aria-label={t("内容工作台")}>{[["calendar","内容日历"],["style","AI 文案风格"],["assets","素材复用管理"]].map(([id,label])=><button key={id} id={`studio-tab-${id}`} role="tab" tabIndex={section===id?0:-1} aria-selected={section===id} aria-controls={`studio-panel-${id}`} onClick={()=>setSection(id)}>{t(label)}</button>)}</div>
+ <div className="studio-tabs" role="tablist" onKeyDown={navigateTabs} aria-label={t("内容工作台")}>{[["calendar","内容日历"],["series","内容系列"],["style","AI 文案风格"],["assets","素材复用管理"]].map(([id,label])=><button key={id} id={`studio-tab-${id}`} role="tab" tabIndex={section===id?0:-1} aria-selected={section===id} aria-controls={`studio-panel-${id}`} onClick={()=>setSection(id)}>{t(label)}</button>)}</div>
+ {section==="series"&&<section id="studio-panel-series" role="tabpanel" aria-labelledby="studio-tab-series" className="panel"><ContentSeries accounts={accounts} drafts={drafts} refresh={refresh} onOpenDraft={onOpenDraft}/></section>}
  <fieldset disabled={busy}><section id="studio-panel-style" role="tabpanel" aria-labelledby="studio-tab-style" hidden={section!=="style"} className="panel style-panel"><h2>{t('AI 文案风格')}</h2><p>{t('保存并启用后，发布队列中的独立和统一 AI 文案都会采用此风格。')}</p>
  <div className="style-presets">{["日常分享","产品介绍","教程科普"].map(name=><button key={name} className="button secondary small" onClick={()=>{setTemplateIndex("");T({...blank(),name:t(name),tone:t(name==="产品介绍"?"清晰介绍已提供的产品特点，不虚构功效":name==="教程科普"?"清晰、有条理、易理解":"自然、第一人称")});}}>{t(name)}</button>)}</div><select aria-label={t('风格模板')} value={templateIndex} onChange={e=>{setTemplateIndex(e.target.value);T(e.target.value===""?blank():styles[Number(e.target.value)]);}}><option value="">{t('新建模板')}</option>{styles.map((s,i)=><option key={i} value={i}>{s.name}{i===0?" · "+t("当前启用"):""}</option>)}</select>
  <div className="style-fields">{([['name','模板名称'],['language','输出语言'],['tone','语气'],['audience','目标受众'],['brand','品牌介绍'],['forbidden','禁用词']] as const).map(([k,label])=><label key={k}>{t(label)}<input maxLength={1000} value={style[k]} onChange={e=>T({...style,[k]:e.target.value})}/></label>)}</div>

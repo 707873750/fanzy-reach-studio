@@ -23,6 +23,8 @@ try {
   data.images=[asset];data.settings.backendTokenEncrypted='secret-never-export';
   const draft={id:'draft',platform:'x',accountId:'default-x',imageIds:['photo'],title:'test',caption:'body',hashtags:['topic'],altText:'',status:'local_scheduled',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),publishAt:'2030-01-01T00:00:00Z'};
   data.drafts=[draft,{...draft,id:'uncertain',status:'prepared',browserPublish:{state:'uncertain',message:'Check platform'}},{...draft,id:'published',status:'published'}];
+  data.settings.contentSeries=[{id:'series',name:'Weekly',paused:false,slots:[{weekday:1,time:'09:00'}]}];
+  data.drafts[0].seriesId='series';
   await store.persistStore();
   for(let i=0;i<9;i++){currentTime+=3600001;await store.persistStore();}
   assert.equal((await backup.listBackups()).length,7,'rotate hourly snapshots to seven entries');
@@ -44,6 +46,8 @@ try {
   await backup.restoreBackup(inspected);
   assert.equal(data.images.length,2);assert.equal(data.drafts.length,6);
   assert.equal(data.drafts[0].status,'draft');assert.equal(data.drafts[0].publishAt,null);
+  assert.notEqual(data.drafts[0].seriesId,'series');
+  assert.equal(data.settings.contentSeries.find(s=>s.id===data.drafts[0].seriesId).paused,true,'restored series are separate and paused');
   assert.notEqual(data.drafts[0].accountId,'default-x');assert.equal(data.drafts[1].browserPublish.state,'uncertain');
   assert.equal(data.settings.backendTokenEncrypted,'secret-never-export');
   assert.equal(fs.readFileSync(data.images[0].originalPath,'utf8'),'original');
