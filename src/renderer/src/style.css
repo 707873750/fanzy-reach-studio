@@ -374,3 +374,5 @@ button { cursor: pointer; }
 
 .operations-panel .stats-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
 @media(max-width:1150px){.operations-panel .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.mosaic-controls{display:flex;flex-direction:column;gap:14px}.mosaic-controls h3{border:0;padding:0;margin:0;font-size:13px}.edit-view-tabs{flex-wrap:wrap}

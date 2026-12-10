@@ -52,18 +52,39 @@ if(process.type==='renderer') {
   assert.equal(data.images.length,2);await click('关闭');assert.equal(data.images.length,2);
   await click('编辑所选图片');await wait(`!!document.querySelector('.edit-stage img')`);
   for(const [lang,heading] of [['en','Image editor'],['ja','画像編集'],['ko','이미지 편집'],['zh-CN','图片编辑']]){await change('.language-select select',lang,true);await wait(`document.querySelector('#image-editor-heading').textContent===${JSON.stringify(heading)}`);}
+  await click('涂抹马赛克');await change('.mosaic-controls input[min="4"]','120');await change('.mosaic-controls input[min="2"]','40');
+  win.showInactive();await dragCrop([.15,.3],[.75,.6]);
+  await wait(`!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`);
+  await click('撤销上一笔');assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),true);
+  await dragCrop([.15,.3],[.75,.6]);
+  const undoKey=async(modifiers=['control'])=>{win.webContents.sendInputEvent({type:'keyDown',keyCode:'Z',modifiers});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Z',modifiers});await new Promise(r=>setTimeout(r,80));};
+  await undoKey(['control','shift']);assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),false,'Ctrl+Shift+Z must not undo');
+  await run(`(()=>{const input=document.querySelector('.edit-controls input[maxlength]');input.closest('details').open=true;input.focus();})()`);
+  await undoKey();assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),false,'text undo must not remove mosaic');
+  await run(`document.querySelector('.edit-controls input[maxlength]').closest('details').open=false`);
+  await dragCrop([.2,.4],[.6,.5]);assert.equal(await run(`document.activeElement===document.querySelector('.edit-stage canvas')`),true,'painting takes keyboard focus from text input');
+  await undoKey();assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),false,'one shortcut removes only the last stroke');
+  await undoKey();await wait(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`);
+  await undoKey();assert.equal(await run(`!!document.querySelector('.image-editor-dialog')`),true,'empty undo is harmless');
+  await dragCrop([.15,.3],[.75,.6]);await click('清空马赛克');assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),true);
+  await dragCrop([.15,.3],[.75,.6]);await change('.mosaic-controls input[min="4"]','60');await change('.mosaic-controls input[min="2"]','18');await dragCrop([.3,.7],[.7,.3]);
+  await wait(`!document.querySelector('.image-editor footer button').disabled`);await click('编辑效果');await new Promise(r=>setTimeout(r,100));
+  fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/mosaic-editor.png',(await win.webContents.capturePage()).toPNG());
+  await click('裁剪区域');win.hide();
   await click('顺时针旋转 90°');await wait(`!!document.querySelector('.edit-stage canvas')&&!document.querySelector('.edit-controls').disabled`);
   await change('.edit-controls select','1',true);await change('.edit-controls input[maxlength]','FANZY · 日本語');await wait(`!document.querySelector('.image-editor footer button').disabled`);
   win.showInactive();await new Promise(r=>setTimeout(r,250));fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/image-editor.png',(await win.webContents.capturePage()).toPNG());win.hide();
   await click('保存为新素材');await wait(`!document.querySelector('dialog')&&document.querySelectorAll('.image-card').length===3`);
   assert.deepEqual(fs.readFileSync(path.join(paths.assets,'original.png')),bytes);assert.equal(data.images[0].width,720);assert.equal(data.images[0].height,720);assert.equal(data.images[0].editOptions.watermark.text,'FANZY · 日本語');
+  const savedStrokes=data.images[0].editOptions.mosaics;assert.equal(savedStrokes.length,2);assert.equal(savedStrokes[0].brushSize,120);assert.equal(savedStrokes[0].blockSize,40);assert.equal(savedStrokes[1].brushSize,60);assert.equal(savedStrokes[1].blockSize,18);assert.ok(savedStrokes[0].points.length>=2);assert.ok(Math.abs(savedStrokes[0].points[0].x-.7)<.01,'rotation moves strokes with the image');
+  await click('编辑所选图片');await wait(`!!document.querySelector('.edit-stage img')`);assert.equal(await run(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='撤销上一笔').disabled`),false);await click('关闭');
   await run(`document.querySelectorAll('.nav-item')[2].click()`);await wait(`!!document.querySelector('.draft-row')`);await run(`document.querySelector('.draft-row').click()`);await wait(`!!document.querySelector('.social-media')`);
   for(const platform of ['instagram','x','pinterest','tiktok','bluesky','facebook']){await change('.publish-preview select',platform,true);await wait(`document.querySelector('.social-${platform} .social-media')?.complete`);assert.equal(await run(`window.fixture.drafts[0].platform`),'x');}
   await change('.publish-preview select','instagram',true);await wait(`!!document.querySelector('.social-instagram .social-media')`);
   await click('向后移动');assert.deepEqual(await run(`window.fixture.drafts[0].imageIds`),['original','second']);await click('保存修改');await wait(`window.fixture.drafts[0].imageIds[0]==='second'`);
   win.showInactive();await run(`document.querySelector('.publish-preview').scrollIntoView()`);await new Promise(r=>setTimeout(r,250));fs.writeFileSync('artifacts/publish-preview.png',(await win.webContents.capturePage()).toPNG());win.hide();
   win.setSize(1100,900);await new Promise(r=>setTimeout(r,100));assert.equal(await run(`document.documentElement.scrollWidth<=window.innerWidth`),true);
-  console.log('PASS: real image pipeline in Electron, original retained, cancel/save copy, four editor languages, six platform previews, target unchanged, explicit order save and responsive layout');win.destroy();app.exit(0);
+  console.log('PASS: freehand mosaic in Electron, independent brush/block sizes, undo/clear, rotate, save/reopen, original retained, four editor languages, six platform previews and responsive layout');win.destroy();app.exit(0);
  }catch(e){console.error(e);win.destroy();app.exit(1);}
  });
 }
